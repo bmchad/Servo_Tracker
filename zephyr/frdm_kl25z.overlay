@@ -1,0 +1,14 @@
+/ {
+    aliases {
+        gpiod-node = &gpiod;
+        pwm-servo = &tpm0;
+    };
+};
+
+&gpiod {
+    status = "okay";
+};
+
+&tpm0 {
+    status = "okay";
+};
