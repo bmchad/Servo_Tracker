@@ -7,7 +7,8 @@ O ponto de partida foi o **esboço** de `motor_rele.c` e `main.c` vindo de uma s
 guardado no commit `79c8b99` (arquivo `mega_context/CLAUDE.md` daquele commit). Várias decisões abaixo
 são **desvios do esboço**, e cada uma diz por quê.
 
-Todas: **aceitas em 2026-11-19**, na v1.
+ADR-01 a ADR-16: **aceitas em 2026-11-19**, na v1. ADR-17: **proposta em 2026-12-07**, ainda não
+testada.
 
 ---
 
@@ -189,3 +190,44 @@ v2 precisar de outras tarefas (relógio, cálculo solar), elas cabem antes da de
 Ficaram: a biblioteca do potenciômetro como está (mediana de 5, `-ERANGE` nos trilhos), parar o motor
 em qualquer erro de leitura, a zona de 1° (agora como limiar de partida), o `imprimir_d10()` e a
 mensagem de "corte a alimentação" quando os relés não respondem.
+
+## ADR-17 · Modo bancada por comandos na serial
+
+**Estado:** proposta em 2026-12-07, junto com o código. Compilado e gravado na placa do tracker no mesmo
+dia: boot, leitura de comandos e os comandos de segurar verificados no pino, inclusive a trava `sem12v`
+e a ordem segura dos relés ([relatorio_bancada.md](relatorio_bancada.md) §3, T11a). O `pulso` ainda não
+foi testado.
+
+**Contexto.**
+- O plano de testes do usuário tem três etapas: motor e relés, potenciômetro com o motor, ângulo solar.
+- A v1 não consegue acionar um relé de propósito nem dar um pulso curto no motor: pela ADR-09, o motor
+  só liga depois da calibração, guiado pelo potenciômetro.
+- Os testes de multímetro (T11 a T15 do [relatorio_bancada.md](relatorio_bancada.md)) precisam de relés
+  segurados por alguns segundos.
+
+**Decisão.**
+- Um terceiro modo, escolhido por `MODO_BANCADA` no `main.c`, num arquivo próprio (`src/bancada.c`).
+- Cada acionamento é um comando digitado, com teto de tempo no firmware: pulso de até 1 s, segurar até
+  30 s.
+- Um Enter corta qualquer comando.
+- Os comandos de segurar só valem depois de `sem12v`.
+- A serial é lida por interrupção, no padrão do sample `echo_bot`.
+- `lib/motor_rele` ganhou `motor_rele_so_sentido()`, que aciona SENTIDO só com R1 aberto.
+
+**Consequências.**
+- Os testes de relé deixam de depender de um fio encostado no GND à mão ou de registradores escritos
+  pelo depurador.
+- Cada pulso imprime N antes, no corte e 500 ms depois: os dados da DV-09, da DV-11 e da DV-17.
+- ⚠️ **Abre uma exceção à ADR-09:** o motor liga sem calibração, por comando de uma pessoa. A mitigação é
+  o teto de tempo e o Enter. As proteções de sentido e de movimento da ADR-11 **não existem** neste modo.
+- ⚠️ `sem12v` é uma **declaração**, não uma medição: protege contra esquecimento, não contra engano.
+- O `main.c` mudou pouco: um `#define`, um `#include` e três linhas no `main()`. Com `MODO_BANCADA = 0`, a
+  v1 roda como antes.
+- `prj.conf` ganhou `CONFIG_UART_INTERRUPT_DRIVEN` e uma pilha de `main` de 2048 bytes, porque o M0+ não
+  tem MPU e um estouro de pilha corromperia a memória em silêncio.
+
+**Alternativas descartadas.**
+- **Relés pelo depurador**, escrevendo registradores com o pyocd: não tem teto de tempo no firmware, e um
+  script travado deixaria o relé preso.
+- **Sequência fixa no boot**, com pulsos automáticos ao ligar: o motor se mexeria sem ninguém pedir.
+- **Shell do Zephyr:** mais memória e mais configuração do que nove comandos pedem.

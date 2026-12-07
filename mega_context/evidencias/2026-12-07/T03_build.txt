@@ -1,0 +1,19 @@
+﻿T03 - build limpo, 2026-12-07 (extrato do log completo do west build -p always)
+Comando: python -m west build -b frdm_kl25z -p always   ->  EXIT=0, 46 s
+
+--- regioes de memoria:
+Memory region         Used Size  Region Size  %age Used
+           FLASH:       20584 B       128 KB     15.70%
+             RAM:        4208 B        16 KB     25.68%
+        IDT_LIST:           0 B        32 KB      0.00%
+
+--- avisos do compilador/linker:
+ld.bfd.exe (Arm GNU 14.2): warning: zephyr\zephyr_pre0.elf has a LOAD segment with RWX permissions
+ld.bfd.exe (Arm GNU 14.2): warning: zephyr\zephyr.elf has a LOAD segment with RWX permissions
+
+--- devicetree gerado (build/zephyr/zephyr.dts):
+liga-gpios = < &gpiod 0x4 0x1 >;    /* in ..\..\..\LOQ\Software\MicroControladores\servo_tracker\boards\frdm_kl25z.overlay:19 */
+sentido-gpios = < &gpiod 0x2 0x1 >; /* in ..\..\..\LOQ\Software\MicroControladores\servo_tracker\boards\frdm_kl25z.overlay:20 */
+
+--- build/zephyr/zephyr.bin:
+20584 bytes, sha256 d2c8cb8769f4325452cb3b850181641a6ea2b11a0c2f1ff597fb890378beeb8b

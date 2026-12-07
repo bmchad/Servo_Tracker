@@ -1,0 +1,77 @@
+{
+  "porta": "COM8",
+  "recibo_esperado": "azul",
+  "segundos": 20.0,
+  "probe": "0200000026284e450028900666a40029cca1000097969900",
+  "T05": {
+    "ok": true,
+    "bytes": 20584,
+    "sha256_bin": "d2c8cb8769f4325452cb3b850181641a6ea2b11a0c2f1ff597fb890378beeb8b",
+    "sha256_flash": "d2c8cb8769f4325452cb3b850181641a6ea2b11a0c2f1ff597fb890378beeb8b",
+    "primeira_diferenca": null,
+    "leitura_s": 0.58
+  },
+  "reles_com_cpu_parada_no_reset": {
+    "LIGA": [
+      "PORT sem clock (estado de reset)"
+    ],
+    "SENTIDO": [
+      "PORT sem clock (estado de reset)"
+    ],
+    "PTD3": [
+      "PORT sem clock (estado de reset)"
+    ]
+  },
+  "T06": {
+    "ok": true,
+    "banner_s": 0.051606300001367345,
+    "modo_calibracao_s": 2.049808600000688,
+    "linhas_de_medida": 74,
+    "periodo_mediano_s": 0.265,
+    "falhas": [],
+    "N_min": 638,
+    "N_max": 1249
+  },
+  "T09": {
+    "ok": false,
+    "ruido_mediano": 326.5,
+    "ruido_max": 616,
+    "linhas_colado_no_trilho": 0
+  },
+  "T07": {
+    "ok": true,
+    "amostras": 1978,
+    "erros_de_leitura": 0,
+    "taxa_hz": 98.9,
+    "maior_lacuna_ms": 12.7,
+    "liga_e_sentido_em_3v3_desde_s": 0.016,
+    "amostras_fora_de_3v3_depois_disso": 0,
+    "estados_por_pino": {
+      "LIGA": {
+        "alta_z": 2,
+        "inativo": 1976
+      },
+      "SENTIDO": {
+        "alta_z": 2,
+        "inativo": 1976
+      },
+      "PTD3": {
+        "alta_z": 1978
+      }
+    }
+  },
+  "T08": {
+    "ok": true,
+    "sequencia": [
+      [
+        "azul",
+        0.016
+      ],
+      [
+        "amarelo",
+        2.021
+      ]
+    ],
+    "recibo_s": 2.005
+  }
+}

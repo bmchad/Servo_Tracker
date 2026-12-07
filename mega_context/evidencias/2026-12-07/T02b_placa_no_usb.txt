@@ -1,0 +1,58 @@
+T02b · 2026-12-07 · qual placa esta no USB, e com que firmware
+=================================================================
+
+Contexto: o usuario informou a bancada montada (potenciometro no PTC2, modulo A
+no PTD3) e pediu a revisao das conexoes. Antes de repetir o T09, conferir que a
+placa no USB e a da v1.
+
+Criterio (definido antes): o probe conectado e o da placa da v1,
+serial 0200000026284e450028900666a40029cca1000097969900 (T01 a T08).
+
+Ferramentas: pyocd 0.46.1 e pyserial 3.5, do venv do MCUXpresso. Tudo so leitura:
+attach sem reset, sem parar a CPU, sem escrever na placa.
+
+--- python -m pyocd list ---------------------------------------------------
+  #   Probe/Board     Unique ID                                          Target
+  0   ARM CMSIS-DAP   0200000026284e450005900666a4001ccca1000097969900   kl25z
+      FRDM-KL25Z
+
+--- python -m serial.tools.list_ports -v (so a porta USB; COM4 a COM7 sao Bluetooth)
+COM9
+    desc: Dispositivo Serial USB (COM9)
+    hwid: USB VID:PID=0D28:0204 SER=0200000026284E450005900666A4001CCCA1000097969900 LOCATION=1-4:x.1
+
+Drive da placa: DAPLINK. A COM8 da placa da v1 nao existe mais.
+
+--- python tools/bancada.py estado --segundos 3 --escutar 8 --------------
+(porta padrao COM8: os pinos foram lidos; a serial falhou com "could not open
+port 'COM8'", porque a porta nao existe)
+300 amostras em 3 s (0 leituras com erro)
+  LIGA     PTD4   alta_z   desabilitado (MUX 0, alta impedancia)  [300 amostras]
+  SENTIDO  PTD2   alta_z   desabilitado (MUX 0, alta impedancia)  [300 amostras]
+  PTD3     PTD3   alta_z   desabilitado (MUX 0, alta impedancia)  [300 amostras]
+  LED_R    PTB18  alta_z   desabilitado (MUX 0, alta impedancia)  [300 amostras]
+  LED_G    PTB19  alta_z   desabilitado (MUX 0, alta impedancia)  [300 amostras]
+  LED_B    PTD1   alta_z   desabilitado (MUX 0, alta impedancia)  [300 amostras]
+  cor do LED: apagado
+OK: o firmware atual nao segura nenhum rele acionado.
+
+--- python tools/bancada.py --porta COM9 estado --segundos 1 --escutar 8 ---
+100 amostras em 1 s (0 leituras com erro)
+  LIGA     PTD4   alta_z   desabilitado (MUX 0, alta impedancia)  [100 amostras]
+  SENTIDO  PTD2   alta_z   desabilitado (MUX 0, alta impedancia)  [100 amostras]
+  PTD3     PTD3   alta_z   desabilitado (MUX 0, alta impedancia)  [100 amostras]
+  LED_R    PTB18  alta_z   desabilitado (MUX 0, alta impedancia)  [100 amostras]
+  LED_G    PTB19  alta_z   desabilitado (MUX 0, alta impedancia)  [100 amostras]
+  LED_B    PTD1   alta_z   desabilitado (MUX 0, alta impedancia)  [100 amostras]
+  cor do LED: apagado
+OK: o firmware atual nao segura nenhum rele acionado.
+--- serial COM9, 8 s, 0 linhas:
+
+Resultado: REPROVADO. O probe e o da segunda FRDM-KL25Z do laboratorio
+(...0005900666a4001ccca1...), nao o da placa da v1 (...0028900666a40029cca1...).
+
+Leitura: o firmware desta placa nao escreveu nada na serial em 8 s e deixa
+todos os pinos de rele e de LED desabilitados (MUX 0). Nao e a v1, que poe LIGA
+e SENTIDO em 3,3 V e acende o LED amarelo (T07, T08). Nenhum rele acionado.
+Consequencia: o T09 nao roda nesta placa, porque o firmware dela nao le o
+potenciometro.

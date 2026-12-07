@@ -10,16 +10,20 @@
 
    LIGACOES (FRDM-KL25Z):
        potenciometro:    pontas em 3V3 e GND, cursor em A4 = PTC2
-       modulo de reles:  IN de R1 (LIGA)            em D2  = PTD4
-                         IN de R2 e R3 (SENTIDO)    em D11 = PTD2
-                         GND do modulo no GND da placa
+       modulo B (controladora): IN1 = R1 (LIGA)        em D2  = PTD4 (conector J1)
+                                IN2 solto
+       modulo A (motor):        IN1 e IN2 = R2 e R3    em D11 = PTD2 (conector J2)
+                                (SENTIDO, os dois juntos)
+       GND dos modulos no GND da placa. ⚠️ PTD3 (D12) NAO e usado: era do
+       codigo antigo (mega_context/duvidas.md, DV-18).
    ⛔ NUNCA 5 V no potenciometro.
 
    LED DA PLACA:
        cor do recibo, 2 s   boot: prova que ESTE firmware subiu (pisca_led.h)
        amarelo              modo calibracao: motor travado
+                            modo bancada: esperando comando, reles soltos
        verde                parado
-       azul                 motor girando
+       azul                 motor girando (modo bancada: algum rele acionado)
        vermelho             falha: motor desligado ate apertar reset */
 
 #include <errno.h>
@@ -31,10 +35,18 @@
 #include <pisca_led.h>
 #include <potenciometro.h>
 #include <motor_rele.h>
+#include "bancada.h"
 
 /* ========================== PARAMETROS DA MONTAGEM ==========================
    Mudam quando o potenciometro e reacoplado ou a mecanica muda. Preencha na
    ordem de main.md, secao "Colocando para rodar". */
+
+/* 0. MODO BANCADA (src/bancada.c). Com 1, o firmware so obedece comandos da
+      serial - segurar reles para o multimetro e dar pulsos curtos no motor -
+      e o resto deste arquivo (calibracao e controle) nao roda. E o modo das
+      etapas 1 e 2 do plano de testes (mega_context/relatorio_bancada.md).
+      Com 0, roda a v1 normal: modo calibracao ou controle. */
+#define MODO_BANCADA        1
 
 /* 1. Calibracao de 2 pontos (angulo.md 3.2), em decimos de grau.
       Enquanto CALIBRACAO_MEDIDA for 0 o motor NAO liga: o firmware so imprime
@@ -216,6 +228,11 @@ int main(void)
     err = pot_inicializar(&calibracao);
     if (err < 0) {
         falhar("o potenciometro nao inicializou", err);
+    }
+
+    /* Nao retorna. Os reles ja estao soltos (primeira linha do main). */
+    if (MODO_BANCADA) {
+        modo_bancada();
     }
 
     if (!CALIBRACAO_MEDIDA) {

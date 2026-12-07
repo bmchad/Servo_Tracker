@@ -1,0 +1,140 @@
+﻿T09d · varredura do potenciometro, 1a tentativa · 2026-12-07 (noite) · placa COM12
+Criterio (antes): N percorre quase toda a faixa (perto de 0 e de 4095); nenhum pico isolado > 200 contagens; 'colado no trilho' nas pontas e esperado.
+Resultado: REPROVADO. N ficou entre 1910 e 1912 nos 30 s (maior salto 2): o potenciometro nao girou dentro da janela de leitura, ou o eixo girado nao e o do cursor ligado ao PTC2.
+O 'T09: PASSOU' da ferramenta e so o criterio de estabilidade (ruido mediano 3), nao a varredura.
+Comando: python tools/bancada.py --uid 0200000025354e45004f400e47d600212611000097969900 --porta COM12 estado --segundos 1 --escutar 30 --enviar ver
+
+100 amostras em 1 s (0 leituras com erro)
+  LIGA     PTD4   inativo  GPIO saida 1 (3,3 V), pino le 1  [100 amostras]
+  SENTIDO  PTD2   inativo  GPIO saida 1 (3,3 V), pino le 1  [100 amostras]
+  PTD3     PTD3   alta_z   desabilitado (MUX 0, alta impedancia)  [100 amostras]
+  LED_R    PTB18  ativo    GPIO saida 0 (0 V), pino le 0  [100 amostras]
+  LED_G    PTB19  ativo    GPIO saida 0 (0 V), pino le 0  [100 amostras]
+  LED_B    PTD1   inativo  GPIO saida 1 (3,3 V), pino le 1  [100 amostras]
+  cor do LED: amarelo
+OK: o firmware atual nao segura nenhum rele acionado.
+--- serial COM12, 30 s, 123 linhas:
+  | > ver
+  | Lendo a cada 250 ms. Enter para parar.
+  | angulo = 139,9 | N=1910 ruido  2
+  | angulo = 140,0 | N=1911 ruido  3
+  | angulo = 140,0 | N=1911 ruido  5
+  | angulo = 139,9 | N=1910 ruido  5
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1912 ruido  3
+  | angulo = 139,9 | N=1910 ruido  3
+  | angulo = 140,0 | N=1912 ruido  2
+  | angulo = 140,0 | N=1912 ruido  1
+  | angulo = 140,0 | N=1912 ruido  5
+  | angulo = 140,0 | N=1911 ruido  5
+  | angulo = 140,0 | N=1911 ruido  4
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  3
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  3
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 139,9 | N=1910 ruido 10
+  | angulo = 140,0 | N=1911 ruido  1
+  | angulo = 139,9 | N=1910 ruido  4
+  | angulo = 140,0 | N=1911 ruido 10
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  1
+  | angulo = 140,0 | N=1912 ruido  1
+  | angulo = 140,0 | N=1911 ruido  3
+  | angulo = 140,0 | N=1911 ruido  6
+  | angulo = 139,9 | N=1910 ruido  5
+  | angulo = 140,0 | N=1911 ruido  5
+  | angulo = 140,0 | N=1911 ruido  3
+  | angulo = 140,0 | N=1911 ruido  4
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 139,9 | N=1910 ruido  2
+  | angulo = 140,0 | N=1912 ruido  2
+  | angulo = 139,9 | N=1910 ruido  8
+  | angulo = 140,0 | N=1911 ruido  3
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1912 ruido  2
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  7
+  | angulo = 140,0 | N=1911 ruido  6
+  | angulo = 140,0 | N=1912 ruido  5
+  | angulo = 140,0 | N=1911 ruido  5
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 139,9 | N=1910 ruido  7
+  | angulo = 140,0 | N=1911 ruido  4
+  | angulo = 140,0 | N=1912 ruido  7
+  | angulo = 139,9 | N=1910 ruido  5
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  1
+  | angulo = 140,0 | N=1911 ruido  1
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  0
+  | angulo = 139,9 | N=1910 ruido  8
+  | angulo = 139,9 | N=1910 ruido  2
+  | angulo = 140,0 | N=1911 ruido  3
+  | angulo = 140,0 | N=1912 ruido  4
+  | angulo = 140,0 | N=1911 ruido  0
+  | angulo = 139,9 | N=1910 ruido  5
+  | angulo = 139,9 | N=1910 ruido  2
+  | angulo = 139,9 | N=1910 ruido  1
+  | angulo = 139,9 | N=1910 ruido  3
+  | angulo = 140,0 | N=1912 ruido  4
+  | angulo = 140,0 | N=1911 ruido  3
+  | angulo = 140,0 | N=1911 ruido  8
+  | angulo = 140,0 | N=1912 ruido  3
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1912 ruido  6
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  1
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  8
+  | angulo = 140,0 | N=1911 ruido 12
+  | angulo = 140,0 | N=1911 ruido  6
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  6
+  | angulo = 140,0 | N=1911 ruido  4
+  | angulo = 140,0 | N=1912 ruido  6
+  | angulo = 140,0 | N=1911 ruido  5
+  | angulo = 139,9 | N=1910 ruido  2
+  | angulo = 140,0 | N=1911 ruido  1
+  | angulo = 140,0 | N=1912 ruido 11
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1912 ruido  3
+  | angulo = 140,0 | N=1911 ruido  1
+  | angulo = 140,0 | N=1911 ruido  4
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  5
+  | angulo = 140,0 | N=1911 ruido  1
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  0
+  | angulo = 140,0 | N=1912 ruido  9
+  | angulo = 140,0 | N=1911 ruido  4
+  | angulo = 140,0 | N=1912 ruido  6
+  | angulo = 139,9 | N=1910 ruido  5
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1912 ruido  3
+  | angulo = 140,0 | N=1912 ruido  6
+  | angulo = 139,9 | N=1910 ruido  2
+  | angulo = 140,0 | N=1912 ruido  4
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  6
+  | angulo = 139,9 | N=1910 ruido  4
+  | angulo = 140,0 | N=1911 ruido 13
+  | angulo = 140,0 | N=1911 ruido  4
+  | angulo = 140,0 | N=1911 ruido  1
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  4
+  | angulo = 140,0 | N=1912 ruido  2
+  | angulo = 140,0 | N=1911 ruido  1
+  | angulo = 140,0 | N=1912 ruido  3
+  | angulo = 140,0 | N=1912 ruido  0
+  | Parou de ler.
+  | pronto
+T09: PASSOU {"linhas_de_medida": 119, "ruido_mediano": 3, "ruido_max": 13, "N_min": 1910, "N_max": 1912, "linhas_colado_no_trilho": 0, "maior_salto_N": 2, "picos_isolados": 0}

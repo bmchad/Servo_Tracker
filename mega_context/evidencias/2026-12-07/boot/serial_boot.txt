@@ -1,0 +1,88 @@
+   -1.640 s | angulo = 53,9 | N= 737 ruido 536
+   -1.386 s | angulo = 73,4 | N=1002 ruido 105
+   -1.170 s | angulo = 65,8 | N= 899 ruido 512
+   -0.898 s | angulo = 77,2 | N=1055 ruido 350
+   -0.671 s | angulo = 74,7 | N=1021 ruido 289
+   +0.052 s | *** Booting Zephyr OS build v4.5.0 ***
+   +0.052 s | 
+   +0.052 s | === TRACKER: EIXO VERTICAL POR POTENCIOMETRO E RELES (v1) ===
+   +2.050 s | 
+   +2.050 s | MODO CALIBRACAO (CALIBRACAO_MEDIDA = 0): motor travado.
+   +2.050 s | Leve a placa a dois angulos conhecidos, anote N em cada um,
+   +2.050 s | preencha 'calibracao' em main.c, ponha CALIBRACAO_MEDIDA em 1 e
+   +2.050 s | grave de novo.
+   +2.050 s | 
+   +2.050 s | angulo = 64,6 | N= 882 ruido 452
+   +2.327 s | angulo = 63,9 | N= 873 ruido 509
+   +2.557 s | angulo = 78,9 | N=1077 ruido 493
+   +2.848 s | angulo = 55,7 | N= 761 ruido 193
+   +3.084 s | angulo = 59,8 | N= 817 ruido 381
+   +3.354 s | angulo = 63,7 | N= 870 ruido 603
+   +3.570 s | angulo = 69,0 | N= 943 ruido 200
+   +3.850 s | angulo = 84,1 | N=1149 ruido 448
+   +4.070 s | angulo = 68,0 | N= 929 ruido 308
+   +4.369 s | angulo = 77,2 | N=1055 ruido  5
+   +4.604 s | angulo = 81,4 | N=1112 ruido 501
+   +4.827 s | angulo = 59,1 | N= 808 ruido 308
+   +5.111 s | angulo = 81,2 | N=1109 ruido 518
+   +5.356 s | angulo = 56,1 | N= 766 ruido 441
+   +5.588 s | angulo = 58,9 | N= 804 ruido 327
+   +5.855 s | angulo = 63,5 | N= 868 ruido 594
+   +6.127 s | angulo = 59,1 | N= 808 ruido 314
+   +6.349 s | angulo = 63,1 | N= 862 ruido 560
+   +6.620 s | angulo = 78,0 | N=1066 ruido 308
+   +6.889 s | angulo = 59,7 | N= 815 ruido 317
+   +7.104 s | angulo = 91,3 | N=1247 ruido 457
+   +7.384 s | angulo = 58,4 | N= 798 ruido 334
+   +7.620 s | angulo = 55,9 | N= 764 ruido 12
+   +7.890 s | angulo = 63,1 | N= 862 ruido 602
+   +8.167 s | angulo = 56,3 | N= 769 ruido 440
+   +8.398 s | angulo = 91,4 | N=1248 ruido 447
+   +8.672 s | angulo = 68,4 | N= 935 ruido 182
+   +8.896 s | angulo = 62,7 | N= 856 ruido 432
+   +9.188 s | angulo = 60,0 | N= 820 ruido 378
+   +9.410 s | angulo = 91,5 | N=1249 ruido 442
+   +9.633 s | angulo = 87,6 | N=1196 ruido 320
+   +9.912 s | angulo = 68,3 | N= 933 ruido 517
+  +10.140 s | angulo = 78,1 | N=1067 ruido 205
+  +10.424 s | angulo = 68,7 | N= 939 ruido 206
+  +10.659 s | angulo = 55,0 | N= 751 ruido 171
+  +10.944 s | angulo = 60,2 | N= 822 ruido 302
+  +11.166 s | angulo = 59,8 | N= 817 ruido 301
+  +11.437 s | angulo = 81,7 | N=1116 ruido 565
+  +11.659 s | angulo = 55,7 | N= 761 ruido 187
+  +11.923 s | angulo = 63,6 | N= 869 ruido 593
+  +12.197 s | angulo = 91,5 | N=1249 ruido 202
+  +12.471 s | angulo = 91,4 | N=1248 ruido 197
+  +12.694 s | angulo = 68,6 | N= 937 ruido 508
+  +12.927 s | angulo = 67,9 | N= 928 ruido 497
+  +13.198 s | angulo = 69,5 | N= 949 ruido 63
+  +13.472 s | angulo = 59,6 | N= 814 ruido 326
+  +13.696 s | angulo = 78,1 | N=1067 ruido 312
+  +13.971 s | angulo = 81,8 | N=1117 ruido 575
+  +14.190 s | angulo = 81,0 | N=1107 ruido 516
+  +14.471 s | angulo = 68,0 | N= 929 ruido 502
+  +14.707 s | angulo = 69,3 | N= 947 ruido 63
+  +14.985 s | angulo = 70,0 | N= 956 ruido 82
+  +15.207 s | angulo = 78,0 | N=1066 ruido 319
+  +15.485 s | angulo = 47,4 | N= 648 ruido 425
+  +15.707 s | angulo = 46,7 | N= 638 ruido 368
+  +15.985 s | angulo = 91,5 | N=1249 ruido 444
+  +16.216 s | angulo = 79,0 | N=1079 ruido 215
+  +16.482 s | angulo = 56,0 | N= 765 ruido 432
+  +16.756 s | angulo = 55,5 | N= 758 ruido  8
+  +16.978 s | angulo = 62,8 | N= 858 ruido 519
+  +17.251 s | angulo = 68,6 | N= 937 ruido 309
+  +17.534 s | angulo = 78,2 | N=1068 ruido 149
+  +17.757 s | angulo = 69,5 | N= 950 ruido 70
+  +17.992 s | angulo = 68,8 | N= 940 ruido 195
+  +18.270 s | angulo = 60,2 | N= 823 ruido 389
+  +18.543 s | angulo = 55,5 | N= 758 ruido  9
+  +18.770 s | angulo = 59,3 | N= 810 ruido 308
+  +19.047 s | angulo = 69,5 | N= 949 ruido 68
+  +19.269 s | angulo = 78,3 | N=1069 ruido 309
+  +19.554 s | angulo = 60,0 | N= 819 ruido 377
+  +19.783 s | angulo = 63,3 | N= 865 ruido 616
+  +20.020 s | angulo = 68,7 | N= 939 ruido 311
+  +20.304 s | angulo = 78,1 | N=1067 ruido 183
+  +20.534 s | angulo = 65,7 | N= 897 ruido 515

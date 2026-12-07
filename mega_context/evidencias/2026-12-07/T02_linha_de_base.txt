@@ -1,0 +1,23 @@
+﻿T02 - linha de base, 2026-12-07, ANTES de gravar a v1 (saida do terminal, copiada).
+Comando: python tools/bancada.py estado --segundos 3 --escutar 6   (pyocd em attach: sem reset, sem parar a CPU)
+
+300 amostras em 3 s (0 leituras com erro)
+  LIGA     PTD4   alta_z   desabilitado (MUX 0, alta impedancia)  [300 amostras]
+  SENTIDO  PTD2   alta_z   desabilitado (MUX 0, alta impedancia)  [300 amostras]
+  PTD3     PTD3   alta_z   desabilitado (MUX 0, alta impedancia)  [300 amostras]
+  LED_R    PTB18  alta_z   desabilitado (MUX 0, alta impedancia)  [300 amostras]
+  LED_G    PTB19  inativo  GPIO saida 1 (3,3 V), pino le 1  [153 amostras]
+  LED_G    PTB19  ativo    GPIO saida 0 (0 V), pino le 0  [147 amostras]
+  LED_B    PTD1   alta_z   desabilitado (MUX 0, alta impedancia)  [300 amostras]
+  cor do LED: apagado, verde
+OK: o firmware atual nao segura nenhum rele acionado.
+--- serial COM8, 6 s, 6 linhas:
+  | LED state: OFF
+  | LED state: ON
+  | LED state: OFF
+  | LED state: ON
+  | LED state: OFF
+  | LED state: ON
+
+Conclusao: o firmware anterior era o blinky. Os tres pinos de rele estavam desabilitados
+(alta impedancia = rele solto), entao gravar nao mudaria o estado de nenhum rele.

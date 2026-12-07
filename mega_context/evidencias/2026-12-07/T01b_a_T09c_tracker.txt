@@ -1,0 +1,102 @@
+Placa do tracker · 2026-12-07 (noite) · modo bancada
+=====================================================
+
+Placa: FRDM-KL25Z, probe DAPLink 0200000025354e45004f400e47d600212611000097969900,
+COM12, drive DAPLINK. Unica placa DAPLink no USB (as da COM8 e da COM10, que o
+usuario disse nao serem do tracker, nao estavam conectadas).
+Bateria de 12 V: o usuario informou "acabei de conectar a bateria" logo antes
+da gravacao. Nenhum comando de rele foi dado.
+
+--- T01b · qual placa (python -m serial.tools.list_ports -v; so leitura do Windows)
+Criterio: uma placa DAPLink fora da COM8 e da COM10.
+COM12
+    desc: Dispositivo Serial USB (COM12)
+    hwid: USB VID:PID=0D28:0204 SER=0200000025354E45004F400E47D600212611000097969900 LOCATION=1-3:x.1
+Resultado: PASSOU.
+
+--- T02c · linha de base, sem reset
+python tools/bancada.py --uid 0200000025354e45004f400e47d600212611000097969900 --porta COM12 estado --segundos 3 --escutar 6
+Criterio: nenhum pino de rele em 0 V (gravar nao pode soltar rele nenhum).
+299 amostras em 3 s (0 leituras com erro)
+  LIGA     PTD4   alta_z   desabilitado (MUX 0, alta impedancia)  [299 amostras]
+  SENTIDO  PTD2   alta_z   desabilitado (MUX 0, alta impedancia)  [299 amostras]
+  PTD3     PTD3   alta_z   desabilitado (MUX 0, alta impedancia)  [299 amostras]
+  LED_R    PTB18  alta_z   desabilitado (MUX 0, alta impedancia)  [299 amostras]
+  LED_G    PTB19  alta_z   desabilitado (MUX 0, alta impedancia)  [299 amostras]
+  LED_B    PTD1   alta_z   desabilitado (MUX 0, alta impedancia)  [299 amostras]
+  cor do LED: apagado
+OK: o firmware atual nao segura nenhum rele acionado.
+--- serial COM12, 6 s, 0 linhas:
+Resultado: PASSOU. Firmware anterior desconhecido: mudo na serial, nenhum pino
+de rele ou de LED em uso.
+
+--- T03c · build do modo bancada (python -m west build -p always -b frdm_kl25z)
+Criterio: codigo de saida 0; nenhum aviso novo alem do RWX do linker.
+codigo de saida: 0 (81 s)
+avisos "warning:" fora do RWX: nenhum. Erros: nenhum.
+ld.bfd.exe (Arm GNU 14.2): warning: zephyr.elf has a LOAD segment with RWX permissions  (ja existia)
+Fontes do app compiladas: src/main.c, src/bancada.c, lib/motor_rele/motor_rele.c,
+  lib/potenciometro/potenciometro.c, lib/pisca_led/pisca_led.c
+Memory region         Used Size  Region Size  %age Used
+           FLASH:       26084 B       128 KB     19.90%
+             RAM:        5448 B        16 KB     33.25%
+zephyr.dts:  liga-gpios = < &gpiod 0x4 0x1 >;  sentido-gpios = < &gpiod 0x2 0x1 >;  (0x1 = ACTIVE_LOW)
+.config:     CONFIG_MAIN_STACK_SIZE=2048, CONFIG_UART_INTERRUPT_DRIVEN=y
+zephyr.bin:  26084 B, SHA-256 9dd078d3a0828decc13f6b736a1e2ee6412677d81eeb9d32a52ee4621a00c0dc
+Resultado: PASSOU.
+
+--- T04c · gravacao, com OK explicito do usuario para esta placa
+python -m west flash -d build --probe 0200000025354E45004F400E47D600212611000097969900
+Criterio: codigo de saida 0 e o probe certo.
+codigo de saida: 0 (9 s)
+-- west flash: using runner linkserver
+LinkServer v26.9.130
+INFO: Selected device MKL25Z128xxx4:FRDM-KL25Z
+INFO: Selected probe #1 0200000025354e45004f400e47d600212611000097969900 (CMSIS-DAP)
+Resultado: PASSOU. (Prova da gravacao: T05, em tracker_boot/.)
+
+--- T05 a T08 · boot: ver tracker_boot/resumo_boot.json, serial_boot.log e pinos_boot.csv
+
+--- T09c · potenciometro pelo comando 'ver' (primeiro teste da serial por interrupcao)
+python tools/bancada.py --uid ... --porta COM12 estado --segundos 1 --escutar 8 --enviar ver
+Criterio: linhas "angulo = " depois do 'ver' (o comando chegou); ruido mediano <= 10
+e nenhuma leitura no trilho; depois do Enter, "Parou de ler." e "pronto".
+100 amostras em 1 s (0 leituras com erro)
+  LIGA     PTD4   inativo  GPIO saida 1 (3,3 V), pino le 1  [100 amostras]
+  SENTIDO  PTD2   inativo  GPIO saida 1 (3,3 V), pino le 1  [100 amostras]
+  PTD3     PTD3   alta_z   desabilitado (MUX 0, alta impedancia)  [100 amostras]
+  LED_R    PTB18  ativo    GPIO saida 0 (0 V), pino le 0  [100 amostras]
+  LED_G    PTB19  ativo    GPIO saida 0 (0 V), pino le 0  [100 amostras]
+  LED_B    PTD1   inativo  GPIO saida 1 (3,3 V), pino le 1  [100 amostras]
+  cor do LED: amarelo
+OK: o firmware atual nao segura nenhum rele acionado.
+--- serial COM12, 8 s, 36 linhas (as 25 ultimas):
+  | angulo = 140,0 | N=1911 ruido  5
+  | angulo = 140,0 | N=1911 ruido  3
+  | angulo = 140,0 | N=1911 ruido  5
+  | angulo = 140,0 | N=1912 ruido  3
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  3
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1912 ruido  2
+  | angulo = 140,0 | N=1912 ruido  2
+  | angulo = 140,0 | N=1912 ruido  6
+  | angulo = 140,0 | N=1911 ruido 13
+  | angulo = 139,8 | N=1909 ruido  5
+  | angulo = 140,0 | N=1911 ruido  4
+  | angulo = 140,1 | N=1913 ruido  2
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1911 ruido  0
+  | angulo = 140,0 | N=1911 ruido  3
+  | angulo = 140,0 | N=1911 ruido  1
+  | angulo = 140,0 | N=1912 ruido  2
+  | angulo = 140,0 | N=1911 ruido  2
+  | angulo = 140,0 | N=1912 ruido  1
+  | angulo = 140,0 | N=1912 ruido  4
+  | angulo = 140,0 | N=1911 ruido  3
+  | Parou de ler.
+  | pronto
+T09: PASSOU {"linhas_de_medida": 32, "ruido_mediano": 3.0, "ruido_max": 13, "N_min": 1909, "N_max": 1913, "linhas_colado_no_trilho": 0}
+Resultado: PASSOU na estabilidade e na serial (comando recebido, Enter interrompe).
+PENDENTE: a varredura de ponta a ponta (N anda sem saltos), que depende do
+usuario girar o potenciometro. O angulo usa a calibracao nominal: so N vale.

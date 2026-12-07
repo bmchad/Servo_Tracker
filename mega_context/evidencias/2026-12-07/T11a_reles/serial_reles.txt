@@ -1,0 +1,24 @@
+   +1.038 s | > liga 3
+   +1.038 s | Recusado: segurar e so para o multimetro, SEM 12 V nos bornes.
+   +1.038 s | Se nao ha 12 V nos bornes, digite sem12v e repita.
+   +1.038 s | pronto
+   +3.023 s | > sem12v
+   +3.023 s | Segurar LIBERADO ate o reset. So vale SEM 12 V nos bornes:
+   +3.023 s | com 12 V, 'liga 30' gira o motor 30 s sem protecao nenhuma.
+   +3.023 s | pronto
+   +4.030 s | > liga 3
+   +4.030 s | Segurando so o R1 (LIGA) por 3 s (Enter solta antes)...
+   +7.071 s | Soltou tudo depois de 3006 ms (parou por: tempo).
+   +7.071 s | pronto
+   +9.022 s | > sentido 3
+   +9.022 s | Segurando so R2 e R3 (SENTIDO) por 3 s (Enter solta antes)...
+  +12.119 s | Soltou tudo depois de 3027 ms (parou por: tempo).
+  +12.119 s | pronto
+  +14.010 s | > tudo 3
+  +14.010 s | Segurando SENTIDO e R1 por 3 s (Enter solta antes)...
+  +17.097 s | Soltou tudo depois de 3026 ms (parou por: tempo).
+  +17.097 s | pronto
+  +19.548 s | > liga 10
+  +19.548 s | Segurando so o R1 (LIGA) por 10 s (Enter solta antes)...
+  +21.555 s | Soltou tudo depois de 2004 ms (parou por: Enter).
+  +21.555 s | pronto

@@ -161,6 +161,34 @@ int motor_rele_ligar(motor_sentido_t s)
     return 0;
 }
 
+int motor_rele_so_sentido(motor_sentido_t s)
+{
+    if (!pronto) {
+        return -ENODEV;
+    }
+    if (s != MOTOR_SENTIDO_A && s != MOTOR_SENTIDO_B) {
+        return -EINVAL;
+    }
+    /* A mesma regra do passo 4 de motor_rele_ligar(): SENTIDO so troca com R1
+       aberto, para R2 e R3 nunca comutarem com corrente passando. */
+    if (ligado) {
+        return -EBUSY;
+    }
+    if (s == sentido_atual) {
+        return 0;
+    }
+
+    int err = gpio_pin_set_dt(&sentido, (s == MOTOR_SENTIDO_B) ? 1 : 0);
+    if (err < 0) {
+        printk("Motor: falha ao trocar SENTIDO (%d)\n", err);
+        (void)motor_rele_desligar();
+        return err;
+    }
+    sentido_atual = s;
+    k_msleep(RELE_TEMPO_COMUTACAO_MS);
+    return 0;
+}
+
 bool motor_rele_ligado(void)
 {
     return ligado;

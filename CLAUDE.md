@@ -12,8 +12,11 @@ O mínimo, caso você não abra:
 - `mega_context/` é a **fonte da verdade** do projeto real. Fato novo vai para lá.
 - `context/` é o **protótipo encerrado**: só histórico, não é mais atualizado, e nada de lá vale sem
   revalidar.
-- O código do projeto real é `src/main.c` + `lib/motor_rele`, `lib/potenciometro` e `lib/pisca_led`. O
-  resto de `lib/` é legado do protótipo e fica fora do build.
+- O código do projeto real é `src/main.c`, `src/bancada.c` (modo bancada, ADR-17), `lib/motor_rele`,
+  `lib/potenciometro` e `lib/pisca_led`. O resto de `lib/` é legado do protótipo e fica fora do build.
+- ⭐ **Todo teste de bancada** tem critério antes e evidência depois. A evidência é um `.txt` em
+  `mega_context/evidencias/`, e o resultado vai para o relatório e para a seção "Desenvolvimento guiado
+  por testes" do README.
 
 ## Build
 
@@ -25,6 +28,7 @@ Aplicação Zephyr fora do workspace do west, para a placa `frdm_kl25z`.
 | `prj.conf` | as opções do Zephyr (Kconfig) |
 | `boards/frdm_kl25z.overlay` | os pinos e a polaridade dos relés (`zephyr,user`) |
 | `CMakePresets.json`, `.vscode/` | o projeto no MCUXpresso for VS Code |
+| `tools/bancada.py` | testes de bancada pelo depurador e pela serial: rode depois de gravar ([mega_context/relatorio_bancada.md](mega_context/relatorio_bancada.md)) |
 
 ```
 west build -b frdm_kl25z    # compila em build/

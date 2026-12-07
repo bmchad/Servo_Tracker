@@ -1,0 +1,13 @@
+﻿T04 - gravacao, 2026-12-07. Comando: python -m west flash   ->  EXIT=0, 19 s
+
+--- stdout:
+-- west flash: rebuilding
+ninja: no work to do.
+-- west flash: using runner linkserver
+RUNNER - gdb_port = 3333, semih port = 8888
+LinkServer: C:\NXP\LinkServer_26.9.130\Linkserver.exe, version v26.9.130
+
+--- stderr:
+INFO: Exact match for MKL25Z128xxx4:FRDM-KL25Z found
+INFO: Selected device MKL25Z128xxx4:FRDM-KL25Z
+INFO: Selected probe #1 0200000026284e450028900666a40029cca1000097969900 (CMSIS-DAP)

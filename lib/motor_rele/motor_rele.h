@@ -48,6 +48,15 @@ int motor_rele_ligar(motor_sentido_t sentido);
    (devolve -ENODEV). 0 em sucesso; -errno do driver em falha. */
 int motor_rele_desligar(void);
 
+/* SO PARA TESTE DE BANCADA (src/bancada.c): poe SENTIDO no estado pedido SEM
+   fechar R1. Serve para conferir R2 e R3 com o multimetro
+   (mega_context/relatorio_bancada.md, T11 a T15).
+   Segue a regra da biblioteca: SENTIDO so muda com R1 ABERTO. Por isso recusa
+   com -EBUSY se o motor estiver ligado. Para soltar: motor_rele_desligar().
+   0 em sucesso; -ENODEV antes de inicializar; -EINVAL com sentido invalido;
+   -EBUSY com o motor ligado; outro -errno do driver - e entao tenta desligar. */
+int motor_rele_so_sentido(motor_sentido_t sentido);
+
 /* true enquanto R1 estiver fechado (motor energizado). */
 bool motor_rele_ligado(void);
 

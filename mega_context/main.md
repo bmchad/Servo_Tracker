@@ -14,6 +14,7 @@ chega ao alvo. Qualquer coisa estranha desliga o motor e trava até o reset.
 | Arquivo | Papel |
 |---|---|
 | `src/main.c` | o controle: parâmetros da montagem, máquina de estados, proteções |
+| `src/bancada.c` | o **modo bancada**: relés e pulsos no motor por comando na serial (seção 12) |
 | `lib/motor_rele/` | os relés: a **ordem segura** de ligar, inverter e desligar ([circuito.md](circuito.md) 3.1) |
 | `lib/potenciometro/` | a leitura: mediana de 5 amostras do ADC, ruído e conversão N → ângulo ([angulo.md](angulo.md) 3) |
 | `lib/pisca_led/` | o LED RGB da placa, usado como indicador de estado |
@@ -52,8 +53,10 @@ Zephyr põe 0 V no pino. Nenhuma outra parte do código precisa saber da polarid
 3. **Recibo de gravação:** acende `COR_DESTA_GRAVACAO` (de `lib/pisca_led/pisca_led.h`) por 2 s. Se a
    cor não mudar depois de gravar, o upload não chegou à placa.
 4. Inicializa o potenciômetro com a calibração do `main.c`.
-5. **Se `CALIBRACAO_MEDIDA` for 0, entra no modo calibração e nunca sai** (seção 6). O motor não liga.
-6. Limita o alvo ao curso permitido (`CLAMP`), imprime curso, alvo e limiar, e entra no laço.
+5. **Se `MODO_BANCADA` for 1, entra no modo bancada e nunca sai** (seção 12). O motor só liga por
+   comando digitado.
+6. **Se `CALIBRACAO_MEDIDA` for 0, entra no modo calibração e nunca sai** (seção 6). O motor não liga.
+7. Limita o alvo ao curso permitido (`CLAMP`), imprime curso, alvo e limiar, e entra no laço.
 
 Se o passo 1 ou o 4 falhar, o firmware vai direto para **falha** (seção 5).
 
@@ -192,9 +195,9 @@ Os 20 ms vêm da folha de dados de relé comum (fecha em ≤ 10 ms). Os **300 ms
 | LED | Estado |
 |---|---|
 | cor do recibo, 2 s | boot (troque `COR_DESTA_GRAVACAO` a cada gravação) |
-| amarelo | modo calibração: motor travado |
+| amarelo | modo calibração: motor travado. Modo bancada: esperando comando, relés soltos |
 | verde | parado |
-| azul | motor girando |
+| azul | motor girando. Modo bancada: algum relé acionado |
 | vermelho | falha: motor desligado até o reset |
 
 Serial em **115200 baud**, uma linha a cada 250 ms:
@@ -213,6 +216,7 @@ Todos ficam no topo do `src/main.c`, menos os dois tempos dos relés (`lib/motor
 
 | Parâmetro | Valor | Unidade | Situação |
 |---|---|---|---|
+| `MODO_BANCADA` | 1 | — | 1 nas etapas 1 e 2 do plano de testes; 0 para o controle (seção 12) |
 | `CALIBRACAO_MEDIDA` | 0 | — | vira 1 depois de calibrar |
 | `calibracao` | nominal 0 → 0°, 4095 → 300° | — | **a medir** (DV-19) |
 | `ANGULO_MIN_D10` / `ANGULO_MAX_D10` | 0 / 900 | décimos de grau | curso de **bancada**; o da estrutura é desconhecido (DV-12) |
@@ -266,3 +270,69 @@ armadilhas do ambiente estão em [CLAUDE.md](CLAUDE.md).
 - **Medir corrente** do motor ou detectar travamento por corrente.
 - **Velocidade variável.** Relé é liga/desliga, sem PWM.
 - **Sair sozinho de uma falha.** Só o reset.
+
+---
+
+## 12. Modo bancada (`src/bancada.c`)
+
+Com `MODO_BANCADA = 1`, o firmware **não roda o controle**. Depois do boot, ele espera comandos digitados
+no monitor serial (115200 baud, Enter no fim). Serve às etapas 1 e 2 do plano de testes
+([relatorio_bancada.md](relatorio_bancada.md)): conferir os relés com o multímetro e dar pulsos curtos no
+motor. A decisão está na ADR-17 ([main_adr.md](main_adr.md)).
+
+⚠️ **Testado em parte** (2026-12-07, placa do tracker, [relatorio_bancada.md](relatorio_bancada.md) §3):
+compila, grava, faz o boot com os relés soltos, e o `ver` e o Enter funcionam. No pino (T11a), `sem12v`
+e a recusa antes dele, `liga`, `sentido`, `tudo` e o Enter soltando um relé segurado funcionam, e a ordem
+SENTIDO → R1 → R1 → SENTIDO foi medida com os 20 ms. **Ainda não testados:** `pulso` e `estado`.
+
+| Comando | O que faz | Limite |
+|---|---|---|
+| `ajuda` | lista os comandos | — |
+| `estado` | R1 aberto ou fechado, e uma leitura do potenciômetro | — |
+| `ver` | N e ângulo a cada 250 ms, até um Enter (T09) | — |
+| `pulso a [ms]` | motor no sentido A (SENTIDO solto) | 50 a 1000 ms, padrão 200 |
+| `pulso b [ms]` | motor no sentido B (SENTIDO acionado) | igual |
+| `sem12v` | libera os três comandos abaixo, até o reset | — |
+| `liga [s]` | segura só o R1 | 1 a 30 s, padrão 5 |
+| `sentido [s]` | segura só R2 e R3, com R1 aberto | igual |
+| `tudo [s]` | segura SENTIDO e R1: o motor no sentido B | igual |
+
+⭐ **Um Enter durante qualquer comando solta todos os relés:** em até 10 ms num pulso, 50 ms segurando e
+250 ms no `ver`. O que for digitado durante um comando é descartado, então um `pulso` digitado com o
+motor girando não roda depois.
+
+⛔ **Segurar é para o multímetro, sem 12 V nos bornes.** Com 12 V, `liga 30` é o motor girando 30 s sem
+proteção nenhuma. Por isso os três comandos são recusados até alguém digitar `sem12v`, e a liberação
+some no reset. `sem12v` é uma **declaração**, não uma medição: o firmware não sabe se há 12 V.
+
+**O que protege um pulso:**
+- o teto de tempo, contado no firmware;
+- o Enter;
+- a leitura do potenciômetro: sem leitura válida o pulso não parte, e uma leitura colada no trilho ou
+  com erro durante o pulso corta o motor;
+- a sequência segura de `lib/motor_rele` (seção 7).
+
+**O que não protege:** o sentido errado e a falta de movimento (seção 5). Essas proteções dependem da
+calibração. Na etapa 1 o motor gira desacoplado, e o potenciômetro nem se mexe.
+
+**O que um pulso imprime** (formato; os números são ilustrativos):
+
+```
+Pulso A: R1 fechado por 201 ms (parou por: tempo)
+  N antes 1880 | no corte 1912 (+32) | 500 ms depois 1915 (+3 sozinho)
+  -> com o sentido A, N SOBE
+```
+
+- O sentido que faz N subir é o dado da DV-09. Com a calibração, ele decide `SENTIDO_AUMENTA`.
+- N por milissegundo de pulso dá a velocidade (DV-11). O "sozinho" é a inércia (DV-17).
+- O tempo é o do **comando** do R1. O relé leva ~10 ms para fechar e ~5 ms para abrir.
+
+**Por dentro:**
+- A serial é lida por interrupção, no padrão do sample `echo_bot` do Zephyr
+  (`CONFIG_UART_INTERRUPT_DRIVEN`).
+- A interrupção junta a linha e marca "chegou tecla", que é o que corta um pulso.
+- O `printk` continua saindo pela mesma UART.
+- `lib/motor_rele` ganhou `motor_rele_so_sentido()`, que aciona SENTIDO **só com R1 aberto** e recusa
+  com `-EBUSY` se o motor estiver ligado.
+
+**Para voltar ao controle:** `MODO_BANCADA = 0`, troque a cor do recibo e grave.

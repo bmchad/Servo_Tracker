@@ -1,0 +1,94 @@
+{
+  "porta": "COM12",
+  "enviados": [
+    [
+      1.001,
+      "liga 3"
+    ],
+    [
+      3.0,
+      "sem12v"
+    ],
+    [
+      4.001,
+      "liga 3"
+    ],
+    [
+      9.001,
+      "sentido 3"
+    ],
+    [
+      14.001,
+      "tudo 3"
+    ],
+    [
+      19.501,
+      "liga 10"
+    ],
+    [
+      21.501,
+      "<Enter>"
+    ]
+  ],
+  "amostras": 2499,
+  "erros_de_leitura": 0,
+  "taxa_hz": 100.0,
+  "recusa": {
+    "ok": true,
+    "liga": null,
+    "sentido": null
+  },
+  "liga": {
+    "ok": true,
+    "liga": {
+      "de_s": 4.024,
+      "ate_s": 7.024,
+      "duracao_s": 3.0,
+      "amostras": 301
+    },
+    "sentido": null
+  },
+  "sentido": {
+    "ok": true,
+    "liga": null,
+    "sentido": {
+      "de_s": 9.024,
+      "ate_s": 12.066,
+      "duracao_s": 3.042,
+      "amostras": 305
+    }
+  },
+  "tudo": {
+    "ok": true,
+    "ordem_segura": true,
+    "liga": {
+      "de_s": 14.047,
+      "ate_s": 17.037,
+      "duracao_s": 2.99,
+      "amostras": 300
+    },
+    "sentido": {
+      "de_s": 14.027,
+      "ate_s": 17.057,
+      "duracao_s": 3.03,
+      "amostras": 304
+    }
+  },
+  "enter": {
+    "ok": true,
+    "liga": {
+      "de_s": 19.527,
+      "ate_s": 21.518,
+      "duracao_s": 1.99,
+      "amostras": 200
+    },
+    "sentido": null
+  },
+  "geral": {
+    "ok": true,
+    "amostras_em_duvida": 0,
+    "soltou_tudo": 4,
+    "tudo_solto_no_fim": true,
+    "PTD3_sempre_alta_z": true
+  }
+}

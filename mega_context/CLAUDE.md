@@ -19,8 +19,8 @@ O repositório passou por duas fases, e cada uma tem a sua pasta de documentaç�
   O [context/CLAUDE.md](../context/CLAUDE.md) repete este aviso para quem abre um arquivo de lá.
 - **Fato novo do projeto real vai para `mega_context/`, nunca para `context/`**, que não é mais
   atualizado.
-- **O código também mudou de dono:** `src/main.c` e `lib/motor_rele`, `lib/potenciometro` e
-  `lib/pisca_led` são do projeto real. As outras pastas de `lib/` são legado do protótipo e não entram
+- **O código também mudou de dono:** `src/main.c`, `src/bancada.c`, `lib/motor_rele`, `lib/potenciometro`
+  e `lib/pisca_led` são do projeto real. As outras pastas de `lib/` são legado do protótipo e não entram
   no build, porque o `CMakeLists.txt` lista as bibliotecas uma a uma (duvidas.md, DV-21).
 
 ## Como ler esta pasta
@@ -35,6 +35,7 @@ O repositório passou por duas fases, e cada uma tem a sua pasta de documentaç�
 | [main.md](main.md) | a **lógica** do firmware v1 e o roteiro para colocá-lo para rodar | antes de mexer no código |
 | [main_adr.md](main_adr.md) | as **decisões** do firmware (ADR-NN), com o motivo e o custo de cada uma | antes de desfazer algo que parece estranho no código |
 | [duvidas.md](duvidas.md) | **todas** as dúvidas em aberto (DV-NN), cada uma com o seu contexto | para saber o que falta e o que trava o quê |
+| [relatorio_bancada.md](relatorio_bancada.md) | os **testes de bancada**: critério, resultado e evidência ([evidencias/](evidencias/)) | antes de mexer na bancada: o que já foi provado e qual é o próximo teste |
 
 **Ordem para quem chega agora:** info.md → circuito.md → main.md → main_adr.md → duvidas.md.
 [angulo.md](angulo.md) é longo e técnico: leia a seção que o assunto pedir.
@@ -49,9 +50,15 @@ O repositório passou por duas fases, e cada uma tem a sua pasta de documentaç�
 - **Dúvidas são copiadas, não movidas** (decisão do usuário, 2026-11-19). Cada dúvida continua no
   documento de origem e tem uma cópia com contexto em [duvidas.md](duvidas.md). **Ao resolver uma,
   atualize os dois lugares.** Os números DV-NN e ADR-NN não mudam: outros arquivos citam por eles.
+- ⭐ **Desenvolvimento guiado por testes** (pedido do usuário, 2026-12-07; vai para o relatório final):
+  - cada teste tem ID e critério escritos **antes** de rodar;
+  - o resultado medido vai para [relatorio_bancada.md](relatorio_bancada.md) e para o **README**, na
+    seção "Desenvolvimento guiado por testes", uma subseção por etapa;
+  - toda evidência é um **`.txt`** em [evidencias/](evidencias/)`<data>/`;
+  - teste que não rodou fica pendente, nunca aprovado.
 - **Onde cada coisa mora:** fato de circuito → [circuito.md](circuito.md); fato de medição →
   [angulo.md](angulo.md); decisão de código → [main_adr.md](main_adr.md); lógica do código →
-  [main.md](main.md).
+  [main.md](main.md); resultado de teste de bancada → [relatorio_bancada.md](relatorio_bancada.md).
 
 ## Escopo atual (2026-11-19)
 

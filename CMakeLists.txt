@@ -18,6 +18,7 @@ project(tracker_solar)
 # DV-21): a lib/ldr, por exemplo, nem compila com o overlay atual.
 target_sources(app PRIVATE
     src/main.c
+    src/bancada.c
     lib/motor_rele/motor_rele.c
     lib/potenciometro/potenciometro.c
     lib/pisca_led/pisca_led.c

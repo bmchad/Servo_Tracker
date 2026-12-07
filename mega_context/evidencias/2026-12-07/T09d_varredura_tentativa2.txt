@@ -1,0 +1,197 @@
+﻿T09d · varredura do potenciometro, 2a tentativa · 2026-12-07 (noite) · placa COM12
+Criterio (antes): N chega perto de 0 e de 4095; nenhum pico isolado > 200 contagens das duas vizinhas; 'colado no trilho' nas pontas e esperado.
+Comando: python tools/bancada.py --uid 0200000025354e45004f400e47d600212611000097969900 --porta COM12 estado --segundos 1 --escutar 30 --enviar ver
+O usuario girou a mao, de ponta a ponta, durante a leitura.
+
+Resultado:
+  amplitude: PASSOU (N de 1 a 4093).
+  deteccao de trilho: PASSOU (66 leituras marcadas, todas com N <= 7 ou >= 4090).
+  sem saltos: INCONCLUSIVO pelo metodo. A 4 leituras/s com giro a mao, o cursor anda ate 1031 contagens entre leituras;
+    o unico 'pico' (2332 -> 2628 -> 2081, leitura 19) e uma ida e volta de duas leituras, compativel com a mao invertendo o giro.
+    Nenhuma leitura com o ruido de cursor solto (ruido max 38; solto da centenas, T09 de 2026-12-07 manha).
+    118 amostras curtas nao excluem mau contato intermitente: o T18 rele isso a cada 10 ms com o motor.
+  O 'T09: FALHOU' da ferramenta e o criterio de estabilidade PARADO, que nao se aplica a uma varredura.
+
+=== Analise (scratchpad/analisa_varredura.py) ===
+118 leituras; N min 1, max 4093
+  0: 3632  3603  4069  4093* 4092* 4092* 4092* 4093* 4092* 4091* 4090* 3467 
+ 12: 3094  3231  3354  2826  2279  2129  2332  2628  2081  1381  1202  1363 
+ 24: 1550  1059   546   422   505   596   207     4*    5*    6*    5*    5*
+ 36:    5*    5*    5*    6*  356  1387  1391  1383  1571  2600  3241  3138 
+ 48: 3137  3989  4092* 4093* 4091* 4092* 4093* 4092* 4091* 4091* 3845  3196 
+ 60: 3191  3396  3395  2886  2171  2193  2508  2655  1720  1027   975  1275 
+ 72: 1106   411   148   138   200     4*    3*    5*    4*    4*    5*    4*
+ 84:    7*    4*    5*    5*    4*    4*    5*    4*    5*    5*    4*    4*
+ 96:    5*    4*    4*    5*    3*    4*    1*    4*    5*    4*    4*    5*
+108:    5*    3*    4*    3*    5*    4*    5*    5*    5*    5*
+
+Saltos > 200 entre leituras seguidas (i -> i+1):
+    1->  2: 3603 -> 4069 (+466)
+   10-> 11: 4090 -> 3467 (-623)
+   11-> 12: 3467 -> 3094 (-373)
+   14-> 15: 3354 -> 2826 (-528)
+   15-> 16: 2826 -> 2279 (-547)
+   17-> 18: 2129 -> 2332 (+203)
+   18-> 19: 2332 -> 2628 (+296)
+   19-> 20: 2628 -> 2081 (-547)
+   20-> 21: 2081 -> 1381 (-700)
+   24-> 25: 1550 -> 1059 (-491)
+   25-> 26: 1059 ->  546 (-513)
+   29-> 30:  596 ->  207 (-389)
+   30-> 31:  207 ->    4 (-203)
+   39-> 40:    6 ->  356 (+350)
+   40-> 41:  356 -> 1387 (+1031)
+   44-> 45: 1571 -> 2600 (+1029)
+   45-> 46: 2600 -> 3241 (+641)
+   48-> 49: 3137 -> 3989 (+852)
+   57-> 58: 4091 -> 3845 (-246)
+   58-> 59: 3845 -> 3196 (-649)
+   60-> 61: 3191 -> 3396 (+205)
+   62-> 63: 3395 -> 2886 (-509)
+   63-> 64: 2886 -> 2171 (-715)
+   65-> 66: 2193 -> 2508 (+315)
+   67-> 68: 2655 -> 1720 (-935)
+   68-> 69: 1720 -> 1027 (-693)
+   70-> 71:  975 -> 1275 (+300)
+   72-> 73: 1106 ->  411 (-695)
+   73-> 74:  411 ->  148 (-263)
+
+Picos isolados (foge > 200 das duas vizinhas, no mesmo sentido):
+  leitura 19: 2332 -> 2628 -> 2081   vizinhanca: [2826, 2279, 2129, 2332, 2628, 2081, 1381, 1202, 1363]
+
+Trechos de subida/descida (variacao >= 30): 22 -> [1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1]
+
+=== Saida bruta ===
+100 amostras em 1 s (0 leituras com erro)
+  LIGA     PTD4   inativo  GPIO saida 1 (3,3 V), pino le 1  [100 amostras]
+  SENTIDO  PTD2   inativo  GPIO saida 1 (3,3 V), pino le 1  [100 amostras]
+  PTD3     PTD3   alta_z   desabilitado (MUX 0, alta impedancia)  [100 amostras]
+  LED_R    PTB18  ativo    GPIO saida 0 (0 V), pino le 0  [100 amostras]
+  LED_G    PTB19  ativo    GPIO saida 0 (0 V), pino le 0  [100 amostras]
+  LED_B    PTD1   inativo  GPIO saida 1 (3,3 V), pino le 1  [100 amostras]
+  cor do LED: amarelo
+OK: o firmware atual nao segura nenhum rele acionado.
+--- serial COM12, 30 s, 122 linhas:
+  | > ver
+  | Lendo a cada 250 ms. Enter para parar.
+  | angulo = 266,0 | N=3632 ruido 15
+  | angulo = 263,9 | N=3603 ruido  3
+  | angulo = 298,0 | N=4069 ruido  6
+  | angulo = 299,8 | N=4093 ruido  2  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,7 | N=4092 ruido 13  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,7 | N=4092 ruido  3  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,7 | N=4092 ruido  8  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,8 | N=4093 ruido 12  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,7 | N=4092 ruido  2  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,7 | N=4091 ruido  2  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,6 | N=4090 ruido  2  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 253,9 | N=3467 ruido  1
+  | angulo = 226,6 | N=3094 ruido  1
+  | angulo = 236,7 | N=3231 ruido  5
+  | angulo = 245,7 | N=3354 ruido  4
+  | angulo = 207,0 | N=2826 ruido  7
+  | angulo = 166,9 | N=2279 ruido  3
+  | angulo = 155,9 | N=2129 ruido 11
+  | angulo = 170,8 | N=2332 ruido  3
+  | angulo = 192,5 | N=2628 ruido  6
+  | angulo = 152,4 | N=2081 ruido  3
+  | angulo = 101,1 | N=1381 ruido  1
+  | angulo = 88,0 | N=1202 ruido  2
+  | angulo = 99,8 | N=1363 ruido  2
+  | angulo = 113,5 | N=1550 ruido  3
+  | angulo = 77,5 | N=1059 ruido  2
+  | angulo = 40,0 | N= 546 ruido  2
+  | angulo = 30,9 | N= 422 ruido  2
+  | angulo = 36,9 | N= 505 ruido  4
+  | angulo = 43,6 | N= 596 ruido  1
+  | angulo = 15,1 | N= 207 ruido 12
+  | angulo = 0,2 | N=   4 ruido  6  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido 14  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,4 | N=   6 ruido  9  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido 31  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido 16  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  8  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  7  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,4 | N=   6 ruido  6  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 26,0 | N= 356 ruido  5
+  | angulo = 101,6 | N=1387 ruido  3
+  | angulo = 101,9 | N=1391 ruido  4
+  | angulo = 101,3 | N=1383 ruido  1
+  | angulo = 115,0 | N=1571 ruido  3
+  | angulo = 190,4 | N=2600 ruido  2
+  | angulo = 237,4 | N=3241 ruido  2
+  | angulo = 229,8 | N=3138 ruido  3
+  | angulo = 229,8 | N=3137 ruido  2
+  | angulo = 292,2 | N=3989 ruido  6
+  | angulo = 299,7 | N=4092 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,8 | N=4093 ruido  3  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,7 | N=4091 ruido  6  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,7 | N=4092 ruido 16  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,8 | N=4093 ruido  3  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,7 | N=4092 ruido  5  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,7 | N=4091 ruido  5  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,7 | N=4091 ruido  6  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 281,6 | N=3845 ruido  4
+  | angulo = 234,1 | N=3196 ruido  1
+  | angulo = 233,7 | N=3191 ruido  2
+  | angulo = 248,7 | N=3396 ruido  2
+  | angulo = 248,7 | N=3395 ruido  2
+  | angulo = 211,4 | N=2886 ruido  3
+  | angulo = 159,0 | N=2171 ruido  3
+  | angulo = 160,6 | N=2193 ruido  2
+  | angulo = 183,7 | N=2508 ruido  5
+  | angulo = 194,5 | N=2655 ruido  3
+  | angulo = 126,0 | N=1720 ruido  5
+  | angulo = 75,2 | N=1027 ruido  2
+  | angulo = 71,4 | N= 975 ruido  1
+  | angulo = 93,4 | N=1275 ruido  2
+  | angulo = 81,0 | N=1106 ruido  3
+  | angulo = 30,1 | N= 411 ruido  1
+  | angulo = 10,8 | N= 148 ruido  7
+  | angulo = 10,1 | N= 138 ruido  2
+  | angulo = 14,6 | N= 200 ruido  5
+  | angulo = 0,2 | N=   4 ruido  1  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   3 ruido  2  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  9  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido 38  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  5  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido 12  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,5 | N=   7 ruido  8  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  6  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido 21  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  1  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  8  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  2  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  2  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  5  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  2  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  5  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  5  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido 16  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   3 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  3  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,0 | N=   1 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido 23  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido 32  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  5  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   3 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  1  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   3 ruido  4  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  3  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,2 | N=   4 ruido  5  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  3  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido 25  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  8  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 0,3 | N=   5 ruido  3  <- colado no trilho: ponta do curso ou fio solto?
+  | Parou de ler.
+  | pronto
+T09: FALHOU {"linhas_de_medida": 118, "ruido_mediano": 4.0, "ruido_max": 38, "N_min": 1, "N_max": 4093, "linhas_colado_no_trilho": 66, "maior_salto_N": 1031, "picos_isolados": 1}
