@@ -1,18 +1,10 @@
-# Arquivos e pastas de configuração do editor VS Code
-.vscode/
+# Build do Zephyr: o west build e a configuração "build" do MCUXpresso
+# escrevem aqui (e em build_*/, se você usar outra pasta com -d)
+/build*/
 
-# Pasta principal do PlatformIO com builds, toolchains e dependências.
-# Esta é a pasta mais importante a ser ignorada.
-.pio/
-
-# Arquivos de build do C/C++
-*.o
-*.d
-*.a
-*.so
-*.elf
-*.bin
-*.hex
+# MCUXpresso for VS Code: caminhos desta máquina (Zephyr, venv, Zephyr SDK).
+# Cada máquina tem o seu; versionar quebraria as outras (DV-20).
+mcux_include.json
 
 # Arquivos gerados pelo Python
 __pycache__/

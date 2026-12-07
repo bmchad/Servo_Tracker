@@ -6,11 +6,10 @@
 #include <zephyr/sys/printk.h>
 #include <potenciometro.h>   /* o proprio header: confere as assinaturas */
 
-/* ⭐ O canal e configurado AQUI, em tempo de execucao, e nao no overlay.
-   O overlay continua com os quatro LDRs do prototipo (e o BUILD_ASSERT de
-   lib/ldr, que conta io-channels, continua valendo), e nao ha devicetree a
-   regenerar (D-43). PTC2 sai do reset em MUX(0) = analogico, entao nao
-   precisa de pinctrl. */
+/* ⭐ O canal e configurado AQUI, em tempo de execucao, e nao no overlay: o
+   potenciometro nao precisa de no no devicetree. PTC2 sai do reset em
+   MUX(0) = analogico, e o pinctrl do adc0 da placa so mexe em PTB2, entao
+   tambem nao ha pinctrl a configurar. */
 #define POT_CANAL_ADC       11      /* ADC0_SE11 = PTC2 = A4 na FRDM-KL25Z */
 #define POT_ADC_BITS        12
 #define POT_ADC_MAX         4095
@@ -29,8 +28,9 @@ static const struct device *const adc = DEVICE_DT_GET(DT_NODELABEL(adc0));
 
 static const struct adc_channel_cfg cfg_canal = {
     .gain             = ADC_GAIN_1,
-    /* D-19: o driver adc_mcux_adc16 ignora este campo; a referencia de
-       hardware e VREFH/VREFL = 3,3 V. Fica igual ao overlay por coerencia. */
+    /* No Zephyr 4.5 o driver adc_mcux_adc16 usa este campo: EXTERNAL0 (ou
+       INTERNAL) seleciona VREFH/VREFL = 3,3 V na FRDM-KL25Z. No Zephyr 3.4
+       do PlatformIO ele era ignorado (D-19 do prototipo). */
     .reference        = ADC_REF_EXTERNAL0,
     .acquisition_time = ADC_ACQ_TIME_DEFAULT,
     .channel_id       = POT_CANAL_ADC,

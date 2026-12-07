@@ -1,7 +1,8 @@
 # Tracker solar
 
 Desde 2026-11-19 este repositório é **dedicado ao tracker solar real**. O protótipo (servos e LDRs)
-cumpriu sua função e ficou como histórico.
+cumpriu sua função e ficou como histórico. Desde 2026-12-07 o firmware compila com **west**
+(Zephyr 4.5), e não mais com PlatformIO.
 
 ⭐ **Leia primeiro [mega_context/CLAUDE.md](mega_context/CLAUDE.md).** Ele explica a hierarquia entre
 `context/` e `mega_context/`, como ler a documentação, as convenções e as armadilhas do ambiente.
@@ -12,4 +13,25 @@ O mínimo, caso você não abra:
 - `context/` é o **protótipo encerrado**: só histórico, não é mais atualizado, e nada de lá vale sem
   revalidar.
 - O código do projeto real é `src/main.c` + `lib/motor_rele`, `lib/potenciometro` e `lib/pisca_led`. O
-  resto de `lib/` é legado do protótipo e não entra no build.
+  resto de `lib/` é legado do protótipo e fica fora do build.
+
+## Build
+
+Aplicação Zephyr fora do workspace do west, para a placa `frdm_kl25z`.
+
+| Arquivo | Papel |
+|---|---|
+| `CMakeLists.txt` | o que compila. O west **só compila o que está listado ali**: biblioteca nova entra nele |
+| `prj.conf` | as opções do Zephyr (Kconfig) |
+| `boards/frdm_kl25z.overlay` | os pinos e a polaridade dos relés (`zephyr,user`) |
+| `CMakePresets.json`, `.vscode/` | o projeto no MCUXpresso for VS Code |
+
+```
+west build -b frdm_kl25z    # compila em build/
+west flash                  # grava a placa
+```
+
+⛔ **Só grave a placa quando o usuário pedir:** o firmware comanda o motor pelos relés.
+
+As armadilhas (`ZEPHYR_BASE`, Smart App Control, LinkServer, serial) estão em
+[mega_context/CLAUDE.md](mega_context/CLAUDE.md#armadilhas-do-ambiente).

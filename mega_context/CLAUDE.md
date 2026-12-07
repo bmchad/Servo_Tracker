@@ -16,11 +16,12 @@ O repositório passou por duas fases, e cada uma tem a sua pasta de documentaç�
 - `context/` serve só como referência histórica: lições, armadilhas, o que já se tentou. **Nada de lá
   vale para o projeto real sem ser revalidado**: microcontrolador, ADC, alimentação, constantes,
   decisões e bugs são do protótipo. Se `context/` e `mega_context/` divergirem, vale `mega_context/`.
+  O [context/CLAUDE.md](../context/CLAUDE.md) repete este aviso para quem abre um arquivo de lá.
 - **Fato novo do projeto real vai para `mega_context/`, nunca para `context/`**, que não é mais
   atualizado.
 - **O código também mudou de dono:** `src/main.c` e `lib/motor_rele`, `lib/potenciometro` e
   `lib/pisca_led` são do projeto real. As outras pastas de `lib/` são legado do protótipo e não entram
-  no build, porque o PlatformIO só compila o que o `main.c` inclui (duvidas.md, DV-21).
+  no build, porque o `CMakeLists.txt` lista as bibliotecas uma a uma (duvidas.md, DV-21).
 
 ## Como ler esta pasta
 
@@ -61,21 +62,27 @@ bateria (a controladora é caixa-preta) e o alvo solar da v2 (DV-22).
 
 ## Armadilhas do ambiente
 
-Valem para compilar e gravar o firmware. Várias vieram do protótipo e continuam verdadeiras.
+Valem para compilar e gravar o firmware. Desde 2026-12-07 o build é com **west** (Zephyr 4.5). As
+armadilhas do PlatformIO (`.pio/`, `mcuxpresso_tools.py`, `zephyr_link_fix.py`) saíram junto com ele e
+ficaram no histórico do git.
 
-- ⛔ **Mexeu no overlay (`zephyr/frdm_kl25z.overlay`)? Apague a pasta `.pio/` antes de compilar.** O
-  PlatformIO não regenera o devicetree só porque o overlay mudou, e o build segue com os nós antigos.
-  O sintoma é um erro de nó não encontrado em `GPIO_DT_SPEC_GET`, como o `motor_habilitar` que travou a
-  sessão do laboratório.
-- **Upload pelo LinkServer** (`mcuxpresso_tools.py`): grava o ELF por SWD e falha de verdade se der
-  erro. O mesmo script troca as ferramentas que o Windows bloqueia (Smart App Control, Device Guard).
-- **`zephyr_link_fix.py` é obrigatório:** sem `-mcpu`/`-mthumb` no link, o Cortex-M0+ cai em HardFault
-  antes do `main`. O upload diz "ok", mas a placa não roda e nada sai na serial.
+- **A aplicação mora fora do workspace do west.** Sem `ZEPHYR_BASE` apontando para o `zephyr/` do
+  workspace, o `west` responde `unknown command "build"`.
+- ⛔ **Com o Smart App Control do Windows ligado, o `west.exe` do venv do MCUXpresso é bloqueado.** Rode
+  `python -m west ...` com o Python desse venv.
+- **`west flash` grava pelo LinkServer**, o runner padrão da `frdm_kl25z`, e ele precisa estar no
+  `PATH`.
+- **Overlay (`boards/frdm_kl25z.overlay`):** editar e rodar `west build` já regenera o devicetree. Só
+  um overlay **novo** precisa de build limpo (`west build -p`).
+- **O MCUXpresso e o `west` compilam na mesma `build/`.** O preset `build` do MCUXpresso usa o Zephyr
+  SDK, e o `west` usa a toolchain configurada no workspace. Ao trocar de um para o outro, prefira um
+  build limpo (`west build -p`).
 - **Recibo de gravação:** troque `COR_DESTA_GRAVACAO` em `lib/pisca_led/pisca_led.h` a cada gravação.
   Se a placa não mostrar a cor nova no boot, o upload não chegou.
 - **Serial a 115200.** O número da porta COM muda com a máquina e a entrada USB. As portas Bluetooth do
   Windows travam ao abrir. Só um programa por vez abre a porta: feche o monitor de um projeto antes de
   abrir o do outro.
-- **`platformio.ini` tem caminhos desta máquina** (`core_dir`; `monitor_port` local não commitado):
-  DV-20.
-- **`src/.git`** é um repositório antigo aninhado: não rode git de dentro de `src/` (DV-23).
+- **`mcux_include.json` tem caminhos desta máquina** (Zephyr, venv e Zephyr SDK) e fica fora do git
+  (DV-20).
+- **`src/.git`:** a cópia antiga do repositório tem um repositório aninhado em `src/` (DV-23). Um clone
+  novo não traz essa pasta.

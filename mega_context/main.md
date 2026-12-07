@@ -17,11 +17,12 @@ chega ao alvo. Qualquer coisa estranha desliga o motor e trava até o reset.
 | `lib/motor_rele/` | os relés: a **ordem segura** de ligar, inverter e desligar ([circuito.md](circuito.md) 3.1) |
 | `lib/potenciometro/` | a leitura: mediana de 5 amostras do ADC, ruído e conversão N → ângulo ([angulo.md](angulo.md) 3) |
 | `lib/pisca_led/` | o LED RGB da placa, usado como indicador de estado |
-| `zephyr/frdm_kl25z.overlay` | os **pinos** dos relés e a **polaridade** (ativa em nível baixo) |
-| `platformio.ini` + `mcuxpresso_tools.py` + `zephyr_link_fix.py` | build e gravação (seção 10) |
+| `boards/frdm_kl25z.overlay` | os **pinos** dos relés e a **polaridade** (ativa em nível baixo) |
+| `CMakeLists.txt` + `prj.conf` | build com west: o que compila e as opções do Zephyr (seção 10) |
 
-Só `motor_rele`, `pisca_led` e `potenciometro` entram no build: o PlatformIO compila apenas as
-bibliotecas que o `main.c` inclui. As outras pastas de `lib/` são legado do protótipo (DV-21).
+Só `motor_rele`, `pisca_led` e `potenciometro` entram no build: o `CMakeLists.txt` lista as bibliotecas
+uma a uma, e biblioteca nova só compila depois de entrar nele. As outras pastas de `lib/` são legado do
+protótipo (DV-21).
 
 ---
 
@@ -252,8 +253,8 @@ Nesta ordem. Cada passo depende do anterior.
 6. **Medir a inércia.** Depois de `chegou ao alvo`, veja quanto o ângulo ainda anda. Se passar de 1°,
    aumente `ANTECIPACAO_D10` (DV-17).
 
-⚠️ Mexeu no overlay? **Apague a pasta `.pio/`** antes de compilar (armadilha do ambiente, em
-[CLAUDE.md](CLAUDE.md)).
+Para compilar e gravar: `west build -b frdm_kl25z` e `west flash`, na raiz do repositório. As
+armadilhas do ambiente estão em [CLAUDE.md](CLAUDE.md).
 
 ---
 

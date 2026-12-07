@@ -19,7 +19,7 @@
    movimentos, e o boot comeca com o motor parado. */
 #define MOTOR_TEMPO_PARADA_MS    300
 
-/* Pinos e polaridade vem do overlay (zephyr/frdm_kl25z.overlay). */
+/* Pinos e polaridade vem do overlay (boards/frdm_kl25z.overlay). */
 #define NO_USUARIO DT_PATH(zephyr_user)
 
 static const struct gpio_dt_spec liga =

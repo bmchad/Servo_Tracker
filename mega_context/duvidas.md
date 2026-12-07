@@ -32,7 +32,7 @@ DV-NN são fixos: [main.md](main.md) e [main_adr.md](main_adr.md) citam por eles
 | DV-17 | Quanto a placa anda depois de cortar o motor? | aberta | parar no alvo sem oscilar |
 | DV-18 | A linha do motor no R1 está no NO ou no NC? | aberta | **ligar a alimentação do motor com segurança** |
 | DV-19 | Quais os dois pontos de calibração do potenciômetro montado? | aberta | sair do modo calibração |
-| DV-20 | Como tirar o `platformio.ini` de cada máquina do git? | aberta | compilar em outra máquina sem editar |
+| DV-20 | Como tirar o `platformio.ini` de cada máquina do git? | ✅ resolvida | — |
 | DV-21 | O que fazer com as bibliotecas do protótipo em `lib/`? | aberta | — |
 | DV-22 | De onde vem o alvo solar da v2? | aberta | a v2 |
 | DV-23 | O que fazer com o repositório git dentro de `src/`? | aberta | — |
@@ -349,7 +349,7 @@ real.
 
 ### DV-20 · Como tirar o `platformio.ini` de cada máquina do git?
 
-**Estado:** aberta · **Origem:** resumo da sessão do laboratório e esta sessão
+**Estado:** ✅ resolvida em 2026-12-07 · **Origem:** resumo da sessão do laboratório e esta sessão
 
 **Contexto.** O `platformio.ini` versionado aponta `core_dir = D:/DevTools/.platformio`, que só existe
 num dos computadores. No laboratório o drive D: é a própria placa (DAPLINK), e foi preciso apagar essa
@@ -363,14 +363,20 @@ quebra a outra.
 (`.gitignore`) e versionar um `platformio.ini.example` sem `core_dir` nem `monitor_port`; cada máquina
 copia e ajusta o seu.
 
+**Resultado.** A migração para west (2026-12-07) acabou com o `platformio.ini`. Os caminhos de cada
+máquina agora ficam fora do git: no `mcux_include.json` do MCUXpresso, que está no `.gitignore`, e na
+configuração do workspace do west, que mora fora do repositório.
+
 ### DV-21 · O que fazer com as bibliotecas do protótipo em `lib/`?
 
 **Estado:** aberta · **Origem:** decisão de dedicar o repositório ao tracker real (2026-11-19)
 
 **Contexto.** Continuam em `lib/`: `ldr`, `servo_motor`, `pwm`, `teste_console`, `teste_ldr` e
 `teste_rot_cont` (só do protótipo), além de `init_hora` e `angulo_incidência_solar` (talvez úteis na
-v2, DV-22). Nenhuma entra no build, porque o PlatformIO só compila o que o `main.c` inclui. A `lib/ldr`
-nem compila mais: o overlay deixou de ter os canais dos LDRs.
+v2, DV-22). Nenhuma entra no build, porque o `CMakeLists.txt` lista só as três do projeto real (com o
+PlatformIO, era porque ele só compilava o que o `main.c` incluía). A `lib/ldr` nem compila mais: o
+overlay deixou de ter os canais dos LDRs. Na migração para west (2026-12-07) o usuário decidiu
+deixá-las em `lib/`, fora do build, com esta dúvida ainda aberta.
 
 **Por que importa.** Quem abrir `lib/` não sabe o que é do projeto real e o que é legado.
 
@@ -384,6 +390,9 @@ duas que podem servir à v2.
 **Contexto.** `src/` tem uma pasta `.git` própria, de outro repositório (`carrinho_tracker_3_sensores`).
 O último commit dela apaga quase tudo e está 1 commit à frente do remoto. Ao mesmo tempo, o repositório
 principal versiona `src/main.c`.
+
+⚠️ Um clone novo não traz `src/.git`, porque o git não clona um repositório aninhado. A dúvida vale só
+para a cópia antiga do repositório, onde a pasta existe.
 
 **Por que importa.** Um comando git rodado de dentro de `src/` vai para o repositório errado, e um push
 de lá publicaria aquele commit destrutivo.

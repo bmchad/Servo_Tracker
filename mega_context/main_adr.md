@@ -30,7 +30,7 @@ esboço (três entradas), a v1 não casa com ela (DV-18).
 entrada IN recebe **GND** ([circuito.md](circuito.md) §4, item 1). Com o esboço, `GPIO_OUTPUT_INACTIVE`
 (0 V) no boot **ligaria os três relés**, e o comando de parar (escrever 0) **ligaria o motor**.
 
-**Decisão.** `GPIO_ACTIVE_LOW` nos dois pinos, em `zephyr/frdm_kl25z.overlay`. O código só usa nível
+**Decisão.** `GPIO_ACTIVE_LOW` nos dois pinos, em `boards/frdm_kl25z.overlay`. O código só usa nível
 lógico: 1 = relé ligado.
 
 **Consequências.** Se a polaridade estiver errada, é uma linha no overlay para corrigir, e nenhuma no

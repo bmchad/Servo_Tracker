@@ -1,9 +1,8 @@
 /* Overlay da FRDM-KL25Z - tracker solar REAL (mega_context/).
 
-   ⚠️ Depois de mexer aqui, APAGUE a pasta .pio/ antes de compilar: o
-   PlatformIO nao regenera o devicetree so porque o overlay mudou, e o build
-   segue com os nos antigos ("no nao encontrado" em DT_PATH/DT_NODELABEL).
-   Ver mega_context/CLAUDE.md, secao "Armadilhas do ambiente".
+   O Zephyr aplica este arquivo sozinho ao compilar para a frdm_kl25z, porque
+   ele esta em boards/ com o nome da placa. Editar aqui e rodar west build ja
+   regenera o devicetree.
 
    O ADC0 e o GPIOD ja vem habilitados pelo devicetree da placa. O
    potenciometro (PTC2 = A4 = ADC0_SE11) e configurado em tempo de execucao
