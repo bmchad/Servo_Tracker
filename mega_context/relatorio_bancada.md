@@ -11,14 +11,19 @@ rodou fica **pendente**, nunca aprovado.
 - **Como repetir:** seção 5.
 
 > **Estado em 2026-12-07 (noite).** A placa do tracker é a de serial `…25354e45004f400e47d6…` (COM12).
-> O **modo bancada** foi compilado, gravado nela e verificado (seção 3): T05 a T08 passaram, e o
-> potenciômetro está estável. A leitura de comandos pela serial funciona. **Ainda não testados:** os
-> comandos que acionam relés (segurar e pulsos). O T09 (potenciômetro) e o T10 (nenhum LED de relé)
-> passaram. **Próximo:** sem 12 V nos bornes, o T11a e o T11 (cada relé pelo seu comando).
+> O **modo bancada** foi compilado, gravado nela e verificado (seção 3): T05 a T11a passaram.
 >
-> ⛔ **A bateria foi conectada antes do T14**, contra o bloqueio da seção 1.5: a fiação de potência da
-> foto não confere com o desenho. Nenhum comando de relé foi dado com ela ligada. Antes do T11, tire o
-> fio da **saída** da controladora para o módulo B.
+> **A fiação de potência estava perigosa:** o +12 V estava no NC do relé LIGA (T12, DV-18). Foi
+> corrigida e provada segura com o multímetro (T13 e T14) e com 12 V (T15 e T16). O desenho montado está
+> no [rele.md](rele.md) §5.1. O bloqueio da bateria da seção 1.5 está cumprido.
+>
+> **Etapa 1 (motor e relés) concluída com o T17:** o motor gira nos dois sentidos em pulsos curtos
+> (o A é horário), com tempos medidos no pino e o corte pelo Enter. **Próximo:** a etapa 2 (T18), com o
+> potenciômetro acoplado ao eixo da placa. ⛔ Com o motor e os 12 V ligados, só pulsos; nunca os comandos
+> de segurar.
+>
+> A bateria foi conectada antes do T14, contra o bloqueio. Nenhum comando de relé foi dado enquanto os
+> 12 V chegavam aos bornes: os fios da saída da controladora foram soltos antes do T11a.
 
 ---
 
@@ -111,7 +116,7 @@ Revisão feita com o usuário, por mensagem. A montagem abaixo é a **informada*
 
 | Item | Ligação informada | Confere com a v1? |
 |---|---|---|
-| Potenciômetro | cursor (fio azul) no **PTC2**. Ponta direita, olhando de frente (fio bege), no **3V3**. Ponta esquerda (fio marrom) no **GND**. Valor: **5 kΩ** (o "5 ohms" da primeira mensagem foi erro de digitação, corrigido pelo usuário) | ✅ pino, alimentação e valor ([angulo.md](angulo.md) §2.2). PTC2 = A4 = `ADC0_SE11`, o pino que `lib/potenciometro` lê |
+| Potenciômetro | cursor (fio azul) no **PTC2**. Ponta direita, olhando de frente (fio bege), no **3V3**. Ponta esquerda (fio marrom) no **GND**. Valor: informado como 5 kΩ ("5 ohms" na primeira mensagem, corrigido pelo usuário). ⚠️ **Corrigido mais tarde: é de 1 kΩ** (seção 3.4) | ✅ pino e alimentação. Valor: 1 kΩ, fora da faixa do [angulo.md](angulo.md) §2.2, mas pelo lado bom do ADC (seção 3.4). PTC2 = A4 = `ADC0_SE11`, o pino que `lib/potenciometro` lê |
 | Módulo A, controle | IN1 no **PTD3** (D12). IN2 solto. VCC e GND num rabicho USB com fusível, ligado à controladora. **O GND do rabicho está ligado ao GND da placa** | ⛔ **não.** A v1 espera IN1 **e** IN2 no **PTD2** (D11). ✅ Com o GND comum, o IN consegue acionar o relé |
 | Módulo B | ainda não informado | — |
 | Placas | na revisão, a `…0005…` (COM9) estava no USB, sem a v1 (T02b). Depois, o usuário informou que as placas da **COM8** e da **COM10** não são do tracker e não devem ser mexidas. A COM8 é a `…0028…` (T01), onde a v1 foi gravada | ⛔ a placa do tracker ainda não foi identificada, e a v1 verificada não está nela |
@@ -134,7 +139,7 @@ Análise, não medição. Cada item diz o que o resolve.
     (DV-18);
   - a gravação da v1, a pedido do usuário;
   - T05 a T08.
-- ✅ **Valor do potenciômetro:** 5 kΩ, confirmado pelo usuário.
+- ✅ **Valor do potenciômetro:** 5 kΩ, segundo o usuário. ⚠️ Corrigido depois para **1 kΩ** (seção 3.4).
 - ⚠️ **Filtro do cursor** ([angulo.md](angulo.md) §2.3): 1 kΩ em série, 100 nF e 1 MΩ para o GND. Não
   faz falta no T09. Faz falta antes de o motor girar perto do cabo.
 - ⛔ **PTD3 é o "recuar" do código validado** (DV-18: avançar no PTD2, recuar no PTD3, habilitar no
@@ -188,7 +193,7 @@ Observações levadas ao usuário:
 |---|---|
 | Placa | FRDM-KL25Z, probe `0200000025354e45004f400e47d600212611000097969900`, **COM12**. Era a única DAPLink no USB |
 | Firmware | modo bancada (`MODO_BANCADA = 1`, [main.md](main.md) §12), recibo **verde**. `zephyr.bin` com SHA-256 `9dd078d3…1a00c0dc` |
-| Fios de controle | informados pelo usuário, não conferidos: módulo A, IN1 e IN2 no PTD2; módulo B, IN1 no PTD4; potenciômetro no PTC2, 3V3 e GND (5 kΩ); módulos no rabicho USB da controladora, com GND comum à placa |
+| Fios de controle | informados pelo usuário, não conferidos: módulo A, IN1 e IN2 no PTD2; módulo B, IN1 no PTD4; potenciômetro no PTC2, 3V3 e GND (1 kΩ; antes informado como 5 kΩ); módulos no rabicho USB da controladora, com GND comum à placa |
 | ⛔ Bateria de 12 V | **conectada** pelo usuário logo antes da gravação ("acabei de conectar a bateria"). Não se sabe se os 12 V chegam aos bornes do módulo B |
 
 ### 3.2 Resultados
@@ -206,9 +211,21 @@ Observações levadas ao usuário:
 | T09c | potenciômetro estável, e a serial recebe comando | `ver` responde; `ruido` mediano ≤ 10; nenhum trilho; Enter interrompe | ✅ 32 linhas, `ruido` mediano 3 (máx. 13), N de 1909 a 1913. "Parou de ler." e "pronto" depois do Enter | [T01b a T09c](evidencias/2026-12-07/T01b_a_T09c_tracker.txt) |
 | T09d | N anda sem saltos de ponta a ponta | N chega perto de 0 e de 4095; nenhum pico isolado > 200 contagens | ❌ **1ª tentativa reprovada:** N ficou entre 1910 e 1912 nos 30 s. O giro provavelmente caiu fora da janela de leitura, porque a instrução de quando girar saiu confusa. Repetir com o giro **antes** e **durante** toda a leitura. **2ª tentativa:** ✅ amplitude, com N de 1 a 4093. ✅ Detecção de trilho: 66 leituras marcadas, todas com N ≤ 7 ou ≥ 4090. ⚠️ "Sem saltos" inconclusivo pelo método: a 4 leituras/s com giro à mão, os saltos de até 1031 contagens são movimento. O único "pico" é uma ida e volta de duas leituras, e nenhuma leitura tem o ruído de cursor solto (máx. 38). Fica para o T18, a cada 10 ms | [tentativa 1](evidencias/2026-12-07/T09d_varredura_tentativa1.txt), [tentativa 2](evidencias/2026-12-07/T09d_varredura_tentativa2.txt) |
 | T10 | com os módulos ligados, nenhum relé aciona | nenhum LED de canal aceso; nenhum clique no reset | ✅ em parte: o usuário viu "nenhum led de rele acendeu", com os pinos em 3,3 V (T07). O clique no reset não foi informado. A controladora mede 12,5 V | relato do usuário |
-| T10b | 12 V fora dos bornes antes de acionar relés | 0 V entre o vermelho e o preto, no módulo B | ⚠️ **não medido.** O usuário soltou os dois fios (vermelho e preto) da saída da controladora, os únicos entre ela e os relés, segundo ele. O display da controladora mede a bateria, não os bornes. Fica garantido só pela desconexão física | relato do usuário |
+| T10b | 12 V fora dos bornes antes de acionar relés | 0 V entre o vermelho e o preto, no módulo B | ✅ **medido depois do T12**, com a bateria ligada na controladora: 0 V entre os bornes 1 e 3 do módulo B, e 0 V entre o borne 1 do módulo B e o borne 2 do relé da direita do módulo A. Até essa medição (T11a e T12), a garantia era só a desconexão física dos fios na controladora. Medição lateral: o VCC dos módulos, que vem do rabicho USB, deu **"em torno de 6 V"**, alto para um USB de 5 V; valor exato pendente | [T10b](evidencias/2026-12-07/T10b_tensao_nos_bornes.txt) |
 | T11a | ⭐ cada comando aciona o pino certo, pelo tempo certo, na ordem segura | `liga`: só PTD4 ~3 s. `sentido`: só PTD2 ~3 s. `tudo`: os dois, com SENTIDO antes de R1 e R1 soltando antes de SENTIDO. Recusa antes do `sem12v`. Enter solta. Tudo solto no fim | ✅ `bancada.py reles`: 2 499 amostras a 100 Hz, nenhuma em dúvida. Recusa: nenhum pino mexeu. `liga`: PTD4 3,000 s. `sentido`: PTD2 3,042 s. `tudo`: SENTIDO em 14,027 s e R1 em 14,047 s; R1 solta em 17,037 s e SENTIDO em 17,057 s, os 20 ms de `RELE_TEMPO_COMUTACAO_MS`. `liga 10` cortado pelo Enter em 1,99 s. PTD3 sempre em alta impedância | [T11a](evidencias/2026-12-07/T11a_reles/resumo_reles.txt), [serial](evidencias/2026-12-07/T11a_reles/serial_reles.txt), [pinos](evidencias/2026-12-07/T11a_reles/pinos_reles.txt) |
-| T11 | cada relé obedece ao seu pino | `liga`: só o relé do IN1 do módulo B. `sentido`: os dois do módulo A. `tudo`: os três. Recusa: nenhum clique | ⏸️ **pendente:** falta o relato do usuário, que olhou os relés durante o T11a | — |
+| T11 | cada relé obedece ao seu pino | `liga`: só o relé do IN1 do módulo B. `sentido`: os dois do módulo A. `tudo`: os três. Recusa: nenhum clique | ✅ o usuário confirmou que "os relés clicaram, de fato". No T12, o COM–NO do módulo B fechou com `liga`, e os do módulo A com `sentido` | relato do usuário; [T12](evidencias/2026-12-07/T12_mapeamento_reles.txt) |
+| T12 | NC, COM e NO de cada relé, e para onde vai cada fio | em cada relé, um par apita solto e outro acionado, com um borne em comum | ✅ **mapeado:** NC = 1, COM = 2, NO = 3 nos três relés. ⛔ **Veredito de segurança: perigoso.** O +12 V está no **NC** do relé do módulo B (LIGA), e o GND no NO. Com a placa desligada, em reset ou ociosa (tudo solto), o motor recebe 12 V e **gira**. Com `sentido` sozinho, ele gira ao contrário, ou dá **curto direto**, se o borne 3 do relé da direita do módulo A for mesmo para o fio azul do motor (a tabela diz azul; as cores sugerem vermelho). É o caso da DV-18 | [T12](evidencias/2026-12-07/T12_mapeamento_reles.txt) |
+| T12b | o borne 3 (NO) do relé da direita do módulo A vai para qual fio do motor | em Ω, com o motor ligado: borne 1 × borne 3 ≈ as pontas = mesmo fio; maior (bobina) = fios diferentes | ✅ **Fios diferentes.** Com o motor desconectado, borne 1 × borne 3 deu **0,5 MΩ** (aberto). O 0,2 Ω com o motor ligado passava pela bobina dele, então a conclusão "mesmo fio" da 2ª tentativa estava errada, e o curto direto da leitura 1 não existe. A 1ª tentativa, por continuidade, foi inválida (o controle não apitou). ⚠️ Fica estranho: o motor somou ~0 Ω (esperado de 0,5 a 2 Ω), então falta medir o motor sozinho. ⚠️ **GND:** o borne 2 do relé da direita (módulo A) × o preto do módulo B deu **de 1 a 4 Ω, oscilando**. Estão ligados, mas com contato ruim, ou a ponta estava mal encostada; repetir. Essa emenda está no caminho da corrente do motor | [T12b](evidencias/2026-12-07/T12b_borne1_borne3_rele_direita.txt) |
+| T12c | o módulo A é um inversor correto; o motor; a emenda do GND | (a) NO da direita × NC da esquerda ~0,2 Ω; (b) NC da direita × NO da esquerda ~0,2 Ω; (c) motor de 0,5 a 2 Ω; (d) GND ~0,2 Ω | ✅ as quatro como esperado, segundo o relato. O usuário não informou os números. O motor é **de vidro, com 2 fios** ("para-brisa" foi engano de escrita). **O único erro está no módulo B:** o +12 V no NC. Correção: o +12 V vai para o NO (borne 3), e o NC (borne 1) fica vazio. ⚠️ Fica uma inconsistência: com o motor ligado, o T12b deu 0,2 Ω, quando o esperado era de 0,7 a 2,2 Ω. Os T14 e T15 medem isso direto | [T12c](evidencias/2026-12-07/T12c_confirmacao_modulo_A.txt) |
+| — | correção do módulo B | o +12 V no NO (borne 3); o NC vazio; o negativo fora do módulo B, isolado | ✅ feita pelo usuário: "coloquei o positivo da bateria no nf do relé do módulo 2, e deixei o negativo fora e encapado". O "nf" foi só o nome: a posição foi conferida no T13 | [T13 a T15](evidencias/2026-12-07/T13_a_T15_correcao_modulo_B.txt) |
+| T13 | o + só chega ao COM do LIGA com o relé acionado | sem comando: P+ × COM do B = OL; com `liga 30`: ~0,2 Ω | ✅ sem comando: **11 MΩ** (aberto), então o + está no NO. ✅ Com `liga 30`: passou, segundo o relato ("todos os testes deram certo", sem os números) | idem |
+| T14 | ⛔ nenhum estado liga o + no GND | P+ × P− em OL sem comando, com `liga 30`, `sentido 30` e `tudo 30` | ✅ **OL nos quatro estados**, segundo o relato, sem os números. Antes: 0 V entre P+ e P−. O GND do módulo A ficou intacto (~0,2 Ω). **A fiação pode receber os 12 V, ainda sem o motor (T16)** | [T13 a T15](evidencias/2026-12-07/T13_a_T15_correcao_modulo_B.txt) |
+| T15 | o inversor inverte | `liga 30`: P+ × V e P− × Z ~0,2 Ω; `tudo 30`: P+ × Z e P− × V ~0,2 Ω | ✅ **resolvido com tensão no T16:** o sinal de V × Z inverte entre `liga` e `tudo`. Em Ω, não foi confirmado | [T13 a T16](evidencias/2026-12-07/T13_a_T15_correcao_modulo_B.txt) |
+| T16 | primeira energização, sem o motor | fusível de até 10 A no +; os fios na saída de carga da controladora. Em V⎓: P+ × P− ~12,5 V; V × Z = 0 V sem comando e com `sentido 5`, ~+12 V com `liga 5`, ~−12 V com `tudo 5`; nada esquenta | ✅ os cinco passos, segundo o relato ("todos os testes bem sucedidos"), sem os números. **A regra "relé solto = motor sem energia" vale com 12 V de verdade.** O bloqueio da seção 1.5 está cumprido | idem |
+| T17 | **etapa 1:** o motor gira nos dois sentidos, desacoplado | `pulso a/b` de 200, 500 e 1000 ms, mais um corte por Enter. ⛔ Com o motor e 12 V, nunca segurar. Roteiro: `bancada.py pulsos --motor-desacoplado` | ⏸️ **1ª tentativa: os cinco pulsos foram recusados**, com "leitura do potenciômetro inválida (−34)": N = 4095, colado no trilho. Nenhum relé acionou nas 1 799 amostras. **Isso prova uma proteção:** sem leitura confiável, o motor não parte. Repetir com o potenciômetro no meio do curso. **2ª tentativa: os pulsos não foram mandados.** Com o eixo no meio, segundo o usuário, N ficou em **4095** nas 8 leituras. O cursor está em 3,3 V em qualquer posição: o GND do potenciômetro soltou, ou o cursor encostou no 3V3. Provavelmente aconteceu ao mexer nos fios do motor | [tentativa 1](evidencias/2026-12-07/T17_tentativa1_recusados/serial_pulsos.txt), [tentativa 2](evidencias/2026-12-07/T17_tentativa2_potenciometro.txt) |
+| T17 (3ª tentativa) | a placa comanda os pulsos certos, e o motor gira nos dois sentidos | por pulso: o relato do firmware ≈ o pedido; LIGA (PTD4) fechado pelo tempo pedido; no B, SENTIDO antes de LIGA e depois dele; o pulso de 1 s cortado pelo Enter; tudo solto no fim. A olho: gira e inverte, nada esquenta, o fusível inteiro | ✅ **placa:** 1 797 amostras a 100 Hz. A200: 200 ms (pino 0,19 s). B200: 200 ms (0,19 s), SENTIDO de 4,021 a 4,251 s e LIGA de 4,041 a 4,231 s. A500: 500 ms (0,49 s). B500: 501 ms (0,49 s), na ordem segura. A1000: **577 ms, parou por Enter** (0,56 s). N de 1150 a 1152, parado: o motor está desacoplado, e o motor girando não derrubou a leitura do potenciômetro. ✅ **A olho** (relato do usuário: "girou nos dois sentidos, a gira horário, fusível ok"): o motor gira nos dois sentidos. **O sentido A é horário**, sem a vista informada (presumivelmente olhando o eixo de frente). O fusível ficou inteiro. Não foram relatados a diferença entre 200 e 500 ms nem o corte do pulso de 1 s; o corte está provado no pino. **A etapa 1 está concluída.** **Repetição, a pedido do usuário ("faz denovo"):** os mesmos números (0,19, 0,191, 0,49 e 0,49 s; Enter em 577 ms; 1 800 amostras, nenhuma em dúvida), então a placa é reproduzível | [resumo](evidencias/2026-12-07/T17_pulsos/resumo_pulsos.txt), [serial](evidencias/2026-12-07/T17_pulsos/serial_pulsos.txt), [pinos](evidencias/2026-12-07/T17_pulsos/pinos_pulsos.txt), [repetição](evidencias/2026-12-07/T17_pulsos_repeticao/resumo_pulsos.txt) |
+| T10c | com a placa desligada, os relés ficam soltos, mesmo com os módulos alimentados pela controladora | nenhum LED de relé aceso, nem fraco | ✅ "nenhum relé acendeu", com a Freedom desplugada. A hipótese de vazamento pela entrada IN não se confirmou com estes módulos. Observado a olho, não medido em corrente | [T10c e T09f](evidencias/2026-12-07/T10c_T09f_placa_desligada_e_potenciometro.txt) |
+| T09f | o potenciômetro, religado, lê longe das pontas | N entre 200 e 3900; `ruido` mediano ≤ 10 | ✅ **N = 1151**, `ruido` mediano de 2,5. O usuário recolocou os três fios (azul no PTC2, marrom no GND, bege no 3V3). A leitura presa em 4095 era ligação. A 1ª leitura chegou embaralhada logo depois de a placa ser religada; a ferramenta agora espera 0,5 s e manda um Enter de limpeza | idem |
 
 ### 3.3 Como ler
 
@@ -218,6 +235,19 @@ Observações levadas ao usuário:
 - **O "angulo = 140,0" não significa nada:** é a calibração nominal. Só N vale: 1911 ± 2.
 - **Nenhum teste viu os relés,** só os pinos. Com a bateria ligada e a fiação de potência sem conferir,
   não dei nenhum comando de relé.
+
+### 3.4 O potenciômetro é de 1 kΩ (descoberto no T17)
+
+O usuário descobriu que o potenciômetro montado é de **1 kΩ**, e não de 5 kΩ. Tem um de 20 kΩ, mas a troca é
+difícil. **Decisão recomendada: manter o de 1 kΩ.**
+- **Consumo:** 3,3 V / 1 kΩ = 3,3 mA e 11 mW. A placa fornece fácil, e o potenciômetro não esquenta.
+- **ADC:** a impedância no pior ponto (cursor no meio) é R/4 = **250 Ω**, melhor que os 1,25 kΩ de um de
+  5 kΩ. O de 20 kΩ daria 5 kΩ, acima do que o [angulo.md](angulo.md) §2.2 recomenda.
+- **Já testado com ele:** T09c, com `ruido` de 3 contagens, e T09d, com a varredura de 1 a 4093.
+- Fica fora da faixa "boa" do angulo.md (5 a 10 kΩ), mas pelo lado bom: a preocupação lá era resistência
+  alta demais.
+- ⚠️ **O valor não explica a leitura travada em 4095 do T17:** um potenciômetro de 1 kΩ também vai de 0 a
+  3,3 V. A ligação está sendo investigada com o multímetro.
 
 ---
 

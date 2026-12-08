@@ -1,0 +1,68 @@
+T12b · o borne 3 (NO) do rele da direita do modulo A vai para qual fio do motor? · 2026-12-07 (noite)
+=====================================================================================================
+
+Por que: no T12, o usuario anotou o borne 1 (NC, fio verde) E o borne 3 (NO, fio
+vermelho) do rele da direita do modulo A indo para o fio AZUL do motor. Se for
+isso, os dois contatos desse rele estao no mesmo fio, e o comando 'sentido' (com
+LIGA solto) liga +12 V direto no GND. Pelas cores, suspeitava-se de erro de
+anotacao (borne 3 no fio VERMELHO).
+Montagem: 12 V fora dos bornes (T10b: 0 V medido). Nenhum comando de rele.
+
+--- Tentativa 1 (continuidade) · INVALIDA ------------------------------------
+Pedido: com o motor desconectado, continuidade de borne 1 e de borne 3 contra as
+pontas dos fios vermelho e azul do motor, do lado do circuito. Controle: borne 1
+x azul TEM de apitar (pela tabela do T12).
+Primeiro relato: "nao acusa entre o borne 1 ... e o fio vermelho do motor. por
+eliminacao, deve ser pelo borne 3 e pelo fio azul" (inferencia, nao medicao).
+Segundo relato, os 4 pares: "nao apitou com nenhum dos pares".
+Veredito: INVALIDA. O controle (borne 1 x azul) falhou: as pontas tocadas eram,
+provavelmente, as do lado do motor, isoladas do circuito depois de desconecta-lo.
+Nada se conclui sobre a fiacao a partir desta tentativa.
+
+--- Tentativa 2 (resistencia) ------------------------------------------------
+Metodo: motor RECONECTADO; multimetro em ohms, menor escala. Se os bornes 1 e 3
+estao no MESMO fio do motor: resistencia ~ a das pontas. Se estao em fios
+DIFERENTES: soma a bobina do motor (da ordem de 0,5 a 10 ohms).
+Criterio (definido antes): ~ pontas (< 0,5 ohm) = mesmo fio (curto no
+'sentido'); claramente maior = fios diferentes (inversor certo); OL = aberto.
+Relato do usuario: "pontas 0,2 ohm, borne 1 com borne 3 deu 0,2 ohm".
+Resultado: borne 1 x borne 3 = 0,0 ohm acima das pontas -> MESMO no.
+Leitura: confirma a anotacao literal do T12 (borne 1 e borne 3 no fio azul).
+Ressalva: uma bobina de motor de 12 V pode ter resistencia baixa (perto de
+0,5 ohm). A confirmacao definitiva e repetir com o motor DESCONECTADO: se
+continuar 0,2 ohm, os bornes estao ligados entre si sem o motor; se der OL, o
+0,2 ohm era a bobina. PENDENTE.
+
+--- Consequencia (analise, nao medicao) --------------------------------------
+Com o rele da direita do modulo A tendo NC e NO no mesmo fio azul, o COM dele
+(GND) fica SEMPRE no fio azul do motor:
+  LIGA solto,    SENTIDO solto:    vermelho = +12, azul = GND  -> motor GIRA
+  LIGA solto,    SENTIDO acionado: azul = +12 e azul = GND     -> CURTO DIRETO
+  LIGA acionado, qualquer SENTIDO: os dois fios em GND         -> parado
+A correcao so no modulo B (+12 do NC para o NO) NAO basta: com ela, 'tudo' e
+'pulso b' poriam +12 no fio azul, que esta sempre no GND -> curto. Tambem e
+preciso levar o fio do borne 3 (NO) do rele da direita para o fio VERMELHO do
+motor.
+
+--- Tentativa 3 (confirmacao, motor DESCONECTADO) · CORRIGE a leitura da tentativa 2 ---
+Criterio (definido antes): ~0,2 ohm = bornes 1 e 3 ligados entre si sem o motor;
+OL = o 0,2 ohm da tentativa 2 era a bobina do motor.
+Relato do usuario: "a resistencia entre os bornes 1 e 3 do rele da direita do
+modulo a e de 0,5milhoes de ohms".
+Resultado: 0,5 Mohm = ABERTO. Os bornes 1 e 3 NAO estao no mesmo fio. A
+conclusao "mesmo no" da tentativa 2 estava ERRADA: o 0,2 ohm passava pelo motor.
+Consequencia: o curto direto no 'sentido' (leitura 1 do T12) NAO existe. Isso
+tambem explica a tabela do T12: com o motor conectado, a continuidade apita
+ATRAVES dele, entao o borne 3 'apitou' com o fio azul.
+Fica estranho: o motor conectado somou ~0 ohm entre os fios dele. Um motor DC de
+12 V costuma ter de 0,5 a 2 ohms. Medir o motor sozinho (PENDENTE).
+
+--- Medicao do GND (pergunta 2 do roteiro) ------------------------------------
+Pedido: borne 2 (COM, preto) do rele da direita do modulo A x borne 3 (NO,
+preto) do modulo B. Criterio: ~0,2 ohm = mesmo fio ou emendados; OL = separados.
+Relato do usuario: "o borne 2 do rele da direita com o cabo preto da entre 1 e 4 ohms".
+Resultado: LIGADOS (o GND do modulo A e o preto do modulo B sao o mesmo no), mas
+com 1 a 4 ohms oscilando, em vez de ~0,2 ohm: contato ruim (emenda frouxa ou
+oxidada) OU ponta do multimetro mal encostada. Repetir pressionando no metal.
+Se confirmar: essa emenda esta no caminho da corrente do motor (10-20 A); com
+2 ohms ela dissiparia dezenas de watts e esquentaria. Refazer antes dos 12 V.

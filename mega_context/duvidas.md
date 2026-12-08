@@ -186,6 +186,12 @@ com os dois sinais ligados juntos ([rele.md](rele.md) §4).
 **O que ainda falta.** Em quais pinos da placa estão os dois sinais. A v1 espera LIGA no PTD4 (D2) e
 SENTIDO no PTD2 (D11).
 
+✅ **Atualização de 2026-12-07** (relatorio_bancada.md §2 e §3):
+- A bancada tem **dois módulos de 2 relés**, e não um de 1 e um de 2.
+- **Módulo A** (motor): R2 e R3, com IN1 e IN2 juntos no **PTD2** (SENTIDO).
+- **Módulo B** (controladora): o relé do IN1 é o R1, no **PTD4** (LIGA). O relé do IN2 não é usado.
+- Os pinos foram conferidos pelo comando de cada relé: T11a e T12.
+
 **Por que importa.** Define para onde vai cada fio e se o pino SENTIDO aciona uma ou duas entradas
 (DV-02).
 
@@ -294,7 +300,19 @@ Pôr esse valor em `ANTECIPACAO_D10`, ou alargar `LIMIAR_PARTIDA_D10`.
 
 ### DV-18 · A fiação do laboratório segue o esboço ou o circuito descrito?
 
-**Estado:** aberta · **Origem:** conflito entre o esboço (commit `79c8b99`) e a descrição do circuito
+**Estado:** ✅ resolvida em 2026-12-07 ([relatorio_bancada.md](relatorio_bancada.md) §3, T12 a T16) ·
+**Origem:** conflito entre o esboço (commit `79c8b99`) e a descrição do circuito
+
+**Resolução.**
+- **Confirmado com o multímetro (T12):** o +12 V estava no **NC** do relé LIGA (módulo B). Com o relé
+  solto, o motor era energizado.
+- **Correção do usuário:** o +12 V passou para o **NO** do LIGA, o NC ficou vazio e o negativo saiu do
+  módulo B.
+- **Medido depois:** nenhum estado dá curto (T14), e o relé solto deixa o motor sem energia, também com
+  12 V (T16).
+- **A fiação montada não é a do [rele.md](rele.md) §5:** o LIGA corta o **+**, e não o GND. A regra de
+  segurança é a mesma; o desenho real está no rele.md §5.1.
+- O código validado (`!codigo_base/`) só volta a ser gravado com o overlay trocado para nível baixo.
 
 **Contexto.** O código validado na bancada (`!codigo_base/`) usa **três sinais**: avançar em PTD2,
 recuar em PTD3 e habilitar em PTD4, declarados como ativos em nível **alto**. A v1 usa dois sinais

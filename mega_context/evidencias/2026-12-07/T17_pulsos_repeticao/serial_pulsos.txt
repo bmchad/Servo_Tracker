@@ -1,0 +1,30 @@
+   +1.029 s | > pulso a 200
+   +1.029 s | Pulso A de 200 ms (Enter corta antes)...
+   +1.762 s | Pulso A: R1 fechado por 200 ms (parou por: tempo)
+   +1.762 s |   N antes 1151 | no corte 1150 (-1) | 500 ms depois 1151 (+1 sozinho)
+   +1.762 s |   -> N nao mudou: motor desacoplado, ou nao girou
+   +1.762 s | pronto
+   +4.053 s | > pulso b 200
+   +4.053 s | Pulso B de 200 ms (Enter corta antes)...
+   +4.784 s | Pulso B: R1 fechado por 200 ms (parou por: tempo)
+   +4.784 s |   N antes 1151 | no corte 1151 (+0) | 500 ms depois 1151 (+0 sozinho)
+   +4.784 s |   -> N nao mudou: motor desacoplado, ou nao girou
+   +4.784 s | pronto
+   +7.012 s | > pulso a 500
+   +7.012 s | Pulso A de 500 ms (Enter corta antes)...
+   +8.075 s | Pulso A: R1 fechado por 500 ms (parou por: tempo)
+   +8.075 s |   N antes 1151 | no corte 1150 (-1) | 500 ms depois 1151 (+1 sozinho)
+   +8.075 s |   -> N nao mudou: motor desacoplado, ou nao girou
+   +8.075 s | pronto
+  +10.552 s | > pulso b 500
+  +10.552 s | Pulso B de 500 ms (Enter corta antes)...
+  +11.593 s | Pulso B: R1 fechado por 501 ms (parou por: tempo)
+  +11.593 s |   N antes 1151 | no corte 1151 (+0) | 500 ms depois 1152 (+1 sozinho)
+  +11.593 s |   -> N nao mudou: motor desacoplado, ou nao girou
+  +11.593 s | pronto
+  +14.032 s | > pulso a 1000
+  +14.032 s | Pulso A de 1000 ms (Enter corta antes)...
+  +15.171 s | Pulso A: R1 fechado por 577 ms (parou por: Enter)
+  +15.171 s |   N antes 1151 | no corte 1150 (-1) | 500 ms depois 1151 (+1 sozinho)
+  +15.171 s |   -> N nao mudou: motor desacoplado, ou nao girou
+  +15.171 s | pronto

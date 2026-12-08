@@ -1,0 +1,30 @@
+﻿T17 · 2a tentativa · leitura do potenciometro antes dos pulsos · 2026-12-07 (noite)
+Criterio (antes): todas as leituras de N entre 200 e 3900; so entao os pulsos rodam.
+Relato do usuario antes: "potenciometro no meio, pode rodar".
+Resultado: N = 4095 (4094 uma vez) nas 8 leituras -> os pulsos NAO foram mandados.
+Leitura: com o eixo no meio, N preso no trilho de cima = o cursor esta em 3,3 V em qualquer posicao.
+Causas tipicas: o GND do potenciometro (fio marrom) solto, ou o cursor (fio azul, PTC2) encostado no 3V3. Diagnostico pedido ao usuario.
+
+51 amostras em 0.5 s (0 leituras com erro)
+  LIGA     PTD4   inativo  GPIO saida 1 (3,3 V), pino le 1  [51 amostras]
+  SENTIDO  PTD2   inativo  GPIO saida 1 (3,3 V), pino le 1  [51 amostras]
+  PTD3     PTD3   alta_z   desabilitado (MUX 0, alta impedancia)  [51 amostras]
+  LED_R    PTB18  ativo    GPIO saida 0 (0 V), pino le 0  [51 amostras]
+  LED_G    PTB19  ativo    GPIO saida 0 (0 V), pino le 0  [51 amostras]
+  LED_B    PTD1   inativo  GPIO saida 1 (3,3 V), pino le 1  [51 amostras]
+  cor do LED: amarelo
+OK: o firmware atual nao segura nenhum rele acionado.
+--- serial COM12, 2 s, 12 linhas:
+  | > ver
+  | Lendo a cada 250 ms. Enter para parar.
+  | angulo = 300,0 | N=4095 ruido  0  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 300,0 | N=4095 ruido  1  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 300,0 | N=4095 ruido  0  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 300,0 | N=4095 ruido  2  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 300,0 | N=4095 ruido  0  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 300,0 | N=4095 ruido  0  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 299,9 | N=4094 ruido  5  <- colado no trilho: ponta do curso ou fio solto?
+  | angulo = 300,0 | N=4095 ruido  0  <- colado no trilho: ponta do curso ou fio solto?
+  | Parou de ler.
+  | pronto
+T09: FALHOU {"linhas_de_medida": 8, "ruido_mediano": 0.0, "ruido_max": 5, "N_min": 4094, "N_max": 4095, "linhas_colado_no_trilho": 8, "maior_salto_N": 1, "picos_isolados": 0}

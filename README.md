@@ -99,7 +99,18 @@ nenhuma combinação dá curto (T14).
 A revisão das conexões achou o módulo A no **PTD3**, pino do código antigo que a v1 não usa. Correção
 (feita pelo usuário): módulo A, IN1 e IN2 no **PTD2**; módulo B, IN1 no **PTD4** (conector J1).
 
-### Etapa 1: motor e relés (em andamento)
+### Etapa 1: motor e relés (✅ concluída em 2026-12-07)
+
+**Resumo:**
+- A placa comanda cada relé pelo seu pino, pelo tempo certo e na ordem segura.
+- A fiação de potência estava perigosa, porque o motor girava com a placa desligada. Ela foi corrigida e
+  provada segura com o multímetro e com 12 V.
+- O motor gira nos dois sentidos em pulsos curtos, e o Enter corta o pulso.
+
+**Pendências sem bloqueio:**
+- a corrente de cada entrada IN (T11b, DV-02);
+- o valor exato do VCC dos módulos (~6 V);
+- a corrente do motor (DV-03).
 
 Na placa do tracker (COM12), com o firmware no modo bancada.
 
@@ -110,11 +121,21 @@ Na placa do tracker (COM12), com o firmware no modo bancada.
 | T09c | potenciômetro estável; a serial recebe comando | ✅ ruído de 3 contagens | [T01b a T09c](mega_context/evidencias/2026-12-07/T01b_a_T09c_tracker.txt) |
 | T09d | varredura de ponta a ponta | ✅ N de 1 a 4093 (1ª tentativa ❌: não girou na janela) | [tentativa 1](mega_context/evidencias/2026-12-07/T09d_varredura_tentativa1.txt), [tentativa 2](mega_context/evidencias/2026-12-07/T09d_varredura_tentativa2.txt) |
 | T10 | com os módulos ligados, nenhum relé aciona sozinho | ✅ nenhum LED de relé (relato do usuário) | relatório §3 |
-| T10b | 12 V fora dos bornes | ⚠️ não medido: fios soltos na controladora | relatório §3 |
+| T10b | 12 V fora dos bornes | ✅ 0 V medido nos bornes, com a bateria ligada (os fios da saída da controladora estão soltos) | [T10b](mega_context/evidencias/2026-12-07/T10b_tensao_nos_bornes.txt) |
 | T11a | cada comando aciona o pino certo, pelo tempo certo, na ordem segura | ✅ inclusive a trava `sem12v` e o Enter | [resumo](mega_context/evidencias/2026-12-07/T11a_reles/resumo_reles.txt), [serial](mega_context/evidencias/2026-12-07/T11a_reles/serial_reles.txt) |
-| T11 | cada relé obedece ao seu pino (o que se vê e ouve) | ⏸️ pendente | — |
-| T12–T15 | multímetro: NC/COM/NO, R1 no NO, nenhum curto, o inversor inverte | ⏸️ pendente | — |
-| T16–T17 | primeira energização; o motor gira nos dois sentidos, desacoplado | ⏸️ pendente | — |
+| T11 | cada relé obedece ao seu pino (o que se vê e ouve) | ✅ os relés clicam; o T12 confirmou qual relé em qual comando | relato do usuário, [T12](mega_context/evidencias/2026-12-07/T12_mapeamento_reles.txt) |
+| T12 | mapear NC/COM/NO de cada relé e para onde vai cada fio | ✅ mapeado. ⛔ **Fiação perigosa:** o +12 V está no NC do relé LIGA, então com a placa desligada ou ociosa o motor gira. 12 V continua bloqueado | [T12](mega_context/evidencias/2026-12-07/T12_mapeamento_reles.txt) |
+| T12b | o NO do relé da direita do módulo A vai para qual fio do motor | ✅ fio diferente do NC (0,5 MΩ com o motor desconectado). O 0,2 Ω de antes passava pelo motor; o curto direto não existe. ⚠️ A emenda do GND deu de 1 a 4 Ω (deveria dar ~0,2): repetir | [T12b](mega_context/evidencias/2026-12-07/T12b_borne1_borne3_rele_direita.txt) |
+| T12c | o módulo A é um inversor correto; o motor (vidro, 2 fios); a emenda do GND | ✅ como esperado. O único erro está no módulo B: o +12 V no NC | [T12c](mega_context/evidencias/2026-12-07/T12c_confirmacao_modulo_A.txt) |
+| — | **correção do módulo B:** o +12 V sai do NC e vai para o NO; o negativo sai do módulo B | ✅ feita pelo usuário | [T13 a T15](mega_context/evidencias/2026-12-07/T13_a_T15_correcao_modulo_B.txt) |
+| T13 | o + só chega ao COM do LIGA com o relé acionado | ✅ sem comando: 11 MΩ (aberto); com `liga 30`: fecha | [T13 a T15](mega_context/evidencias/2026-12-07/T13_a_T15_correcao_modulo_B.txt) |
+| T14 | ⛔ nenhum estado liga o + no GND | ✅ OL nos quatro estados (sem comando, `liga`, `sentido`, `tudo`) | [T13 a T15](mega_context/evidencias/2026-12-07/T13_a_T15_correcao_modulo_B.txt) |
+| T15 | o inversor inverte | ✅ medido com tensão no T16: a polaridade no motor inverte entre `liga` e `tudo` | [T13 a T16](mega_context/evidencias/2026-12-07/T13_a_T15_correcao_modulo_B.txt) |
+| T16 | primeira energização com fusível, sem o motor | ✅ 12,5 V chegam; relé solto = 0 V no motor; `liga` +12 V e `tudo` −12 V | [T13 a T16](mega_context/evidencias/2026-12-07/T13_a_T15_correcao_modulo_B.txt) |
+| T10c | com a placa desligada, os relés ficam soltos (os módulos seguem alimentados) | ✅ nenhum LED de relé acendeu | [T10c e T09f](mega_context/evidencias/2026-12-07/T10c_T09f_placa_desligada_e_potenciometro.txt) |
+| T09f | o potenciômetro, religado, lê longe das pontas | ✅ N = 1151, ruído de 2,5. A leitura presa em 4095 era ligação | [T10c e T09f](mega_context/evidencias/2026-12-07/T10c_T09f_placa_desligada_e_potenciometro.txt) |
+| T17 (3ª tentativa) | a placa comanda os pulsos certos, e o motor gira nos dois sentidos | ✅ **placa:** 5 pulsos com os tempos certos medidos no pino (0,19 s, 0,19 s, 0,49 s, 0,49 s), SENTIDO na ordem segura, o pulso de 1 s cortado pelo Enter em 577 ms. Repetido com os mesmos números. ✅ **A olho:** gira nos dois sentidos; o A é horário; o fusível ficou inteiro | [resumo](mega_context/evidencias/2026-12-07/T17_pulsos/resumo_pulsos.txt), [serial](mega_context/evidencias/2026-12-07/T17_pulsos/serial_pulsos.txt), [repetição](mega_context/evidencias/2026-12-07/T17_pulsos_repeticao/resumo_pulsos.txt) |
+| T17 (1ª e 2ª) | — | 1ª tentativa: os pulsos foram **recusados**, porque o potenciômetro estava colado no trilho (N = 4095). A proteção "sem leitura confiável, o motor não parte" funcionou. Repetir com o potenciômetro no meio | [tentativa 1](mega_context/evidencias/2026-12-07/T17_tentativa1_recusados/serial_pulsos.txt) |
 
 ### Etapa 2: potenciômetro com o motor (pendente)
 

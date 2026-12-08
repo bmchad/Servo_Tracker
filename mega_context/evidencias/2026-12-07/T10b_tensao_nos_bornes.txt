@@ -1,0 +1,23 @@
+T10b · ha 12 V nos bornes dos reles? · 2026-12-07 (noite)
+=========================================================
+
+Montagem: bateria de 12 V ligada na controladora (12,5 V no display dela). Os
+dois fios da saida da controladora (vermelho e preto) soltos na controladora.
+Modulos alimentados pelo rabicho USB da controladora. Nenhum comando de rele.
+Medicao do usuario, multimetro em tensao continua (V DC).
+
+Criterio (definido antes): 0 V (menos de 0,1 V) nas duas medicoes, nos bornes
+de parafuso (lado de potencia):
+  1) borne 1 do modulo B (fio vermelho, NC) x borne 3 do modulo B (fio preto, NO)
+  2) borne 1 do modulo B (fio vermelho) x borne 2 do rele da direita do modulo A (fio preto, COM)
+
+Resultado (relato do usuario): "deu 0 v nas duas".  PASSOU.
+
+Leitura: com a bateria ligada, os bornes dos reles estao sem 12 V. O fio
+vermelho do borne 1 do modulo B NAO vai direto na bateria: chega pela saida da
+controladora, que esta desconectada.
+
+Medicao lateral (lado de CONTROLE, nao de potencia): entre os pinos VCC e GND
+do modulo A, "em torno de 6v" (relato do usuario, valor aproximado). Um USB
+deveria dar 5 V; os reles sao de 5 V. O T10 (nenhum LED de rele aceso) passou
+com essa alimentacao. Valor exato: pendente.

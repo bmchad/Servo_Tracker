@@ -121,6 +121,32 @@ do motor recebe +12 V e qual recebe GND:
 ⛔ **A única regra que decide a segurança: a linha do R1 tem de estar no NO.** Se estiver no NC, tudo se
 inverte: R1 solto passa a significar **motor energizado**.
 
+### 5.1 A fiação montada na bancada (2026-12-07)
+
+Mapeada com o multímetro e corrigida (relatorio_bancada.md §3, T12 a T16). É **outro desenho** com a
+**mesma regra**: o R1 corta o **+12 V** em vez do GND, e os relés do inversor têm o COM na alimentação e
+os fios do motor no NC e no NO.
+
+```
+ +12 V (saída de carga da controladora, com fusível ≤ 10 A)
+   └── NO ● R1 (módulo B, IN1 = LIGA)        NC ● vazio
+          COM ●──── fio azul ────┐
+                                 │
+            R2 (módulo A, esquerda)              R3 (módulo A, direita)
+   COM ●── (fio azul do R1)               COM ●── GND (negativo da controladora)
+   NC  ●── fio VERMELHO do motor          NC  ●── fio AZUL do motor
+   NO  ●── fio AZUL do motor              NO  ●── fio VERMELHO do motor
+```
+
+| R1 (LIGA) | R2 e R3 (SENTIDO) | Vermelho do motor | Azul do motor | Motor |
+|---|---|---|---|---|
+| **solto** | qualquer | sem + | GND ou sem nada | **parado** |
+| acionado | soltos | +12 V | GND | gira num sentido |
+| acionado | acionados | GND | +12 V | gira no outro |
+
+O módulo B tem dois relés; só o do IN1 é usado. O negativo que antes ia ao NO do R1 foi retirado e
+isolado.
+
 ## 6. Como descobrir a ligação da bancada
 
 ### 6.1 Ler a protoboard

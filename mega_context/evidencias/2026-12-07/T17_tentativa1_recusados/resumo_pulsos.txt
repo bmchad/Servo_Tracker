@@ -1,0 +1,76 @@
+{
+  "porta": "COM12",
+  "enviados": [
+    [
+      1.001,
+      "pulso a 200"
+    ],
+    [
+      4.0,
+      "pulso b 200"
+    ],
+    [
+      7.001,
+      "pulso a 500"
+    ],
+    [
+      10.501,
+      "pulso b 500"
+    ],
+    [
+      14.001,
+      "pulso a 1000"
+    ],
+    [
+      14.6,
+      "<Enter>"
+    ]
+  ],
+  "amostras": 1799,
+  "erros_de_leitura": 0,
+  "taxa_hz": 99.9,
+  "relatos_do_firmware": [],
+  "movimento_de_N": [],
+  "a200": {
+    "ok": false,
+    "pedido_ms": 200,
+    "relato_firmware": null,
+    "liga_PTD4": null,
+    "sentido_PTD2": null
+  },
+  "b200": {
+    "ok": false,
+    "pedido_ms": 200,
+    "relato_firmware": null,
+    "liga_PTD4": null,
+    "sentido_PTD2": null
+  },
+  "a500": {
+    "ok": false,
+    "pedido_ms": 500,
+    "relato_firmware": null,
+    "liga_PTD4": null,
+    "sentido_PTD2": null
+  },
+  "b500": {
+    "ok": false,
+    "pedido_ms": 500,
+    "relato_firmware": null,
+    "liga_PTD4": null,
+    "sentido_PTD2": null
+  },
+  "enter": {
+    "ok": false,
+    "pedido_ms": 1000,
+    "relato_firmware": null,
+    "liga_PTD4": null,
+    "sentido_PTD2": null
+  },
+  "geral": {
+    "ok": false,
+    "pulsos_relatados": 0,
+    "amostras_em_duvida": 0,
+    "tudo_solto_no_fim": true,
+    "PTD3_sempre_alta_z": true
+  }
+}

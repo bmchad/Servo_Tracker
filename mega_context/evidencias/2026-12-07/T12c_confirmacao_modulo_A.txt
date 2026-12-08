@@ -1,0 +1,40 @@
+T12c · confirmacao do modulo A, do motor e da emenda do GND · 2026-12-07 (noite)
+===============================================================================
+
+Montagem: 12 V fora dos bornes (T10b). Motor desconectado. Nenhum comando de
+rele. Multimetro em ohms, menor escala; pontas encostadas = 0,2 ohm (T12b).
+
+Criterios (definidos antes) e resultados (relato do usuario: "todas as medidas
+deram como o esperado (a, b, c, d)"; sem os numeros de cada uma):
+ a) borne 3 (NO) do rele da DIREITA (A) x borne 1 (NC) do rele da ESQUERDA (A):
+    esperado ~0,2 ohm (os dois no fio VERMELHO do motor)       -> PASSOU
+ b) borne 1 (NC) do rele da DIREITA (A) x borne 3 (NO) do rele da ESQUERDA (A):
+    esperado ~0,2 ohm (os dois no fio AZUL do motor)           -> PASSOU
+ c) os dois fios do proprio motor, girando o eixo um pouco entre medicoes:
+    esperado 0,5 a 2 ohms                                       -> PASSOU
+ d) borne 2 (COM, preto) do rele da DIREITA (A) x borne 3 (NO, preto) do modulo B,
+    ponta firme no metal: esperado ~0,2 ohm                     -> PASSOU
+    (os 1 a 4 ohms do T12b eram contato da ponta, nao a emenda)
+
+Motor (relato do usuario): "o motor tem 2 fios e e um motor de vidro eletrico".
+O "motor de parabrisa" da tabela do T12 foi engano de escrita. Bate com
+info.md.
+
+--- Fiacao de potencia confirmada (nos) ----------------------------------------
+ GND (preto da controladora)  = COM do rele da direita (A) = NO do modulo B (borne 3)
+ +12 (vermelho da controladora) = NC do modulo B (borne 1)
+ X (fio azul)                 = COM do modulo B = COM do rele da esquerda (A)
+ fio VERMELHO do motor        = NC do rele da esquerda (A) = NO do rele da direita (A)
+ fio AZUL do motor            = NO do rele da esquerda (A) = NC do rele da direita (A)
+
+O modulo A e um inversor correto: com SENTIDO solto, X vai ao vermelho e o GND
+ao azul; com SENTIDO acionado, X vai ao azul e o GND ao vermelho.
+O unico erro e no modulo B: o +12 esta no NC. Com o rele LIGA solto (placa
+desligada, boot, reset, ociosa), X = +12 e o motor gira. Com LIGA acionado,
+X = GND e o motor para. E a logica invertida da DV-18.
+
+--- Inconsistencia anotada (nao bloqueia) --------------------------------------
+No T12b, com o motor conectado, borne 1 x borne 3 do rele da direita deu 0,2 ohm.
+Pelo item c, o motor sozinho tem 0,5 a 2 ohms, entao o esperado seria de 0,7 a
+2,2 ohms. Pode ter sido contato de escova ou a ponta. Os testes T14 e T15, depois
+da correcao, medem os caminhos diretamente.

@@ -1,0 +1,15 @@
+   +1.043 s | > pulso a 200
+   +1.043 s | Pulso recusado: leitura do potenciometro invalida (-34). Use 'ver' e confira o fio do cursor.
+   +1.043 s | pronto
+   +4.042 s | > pulso b 200
+   +4.042 s | Pulso recusado: leitura do potenciometro invalida (-34). Use 'ver' e confira o fio do cursor.
+   +4.042 s | pronto
+   +7.051 s | > pulso a 500
+   +7.051 s | Pulso recusado: leitura do potenciometro invalida (-34). Use 'ver' e confira o fio do cursor.
+   +7.051 s | pronto
+  +10.527 s | > pulso b 500
+  +10.527 s | Pulso recusado: leitura do potenciometro invalida (-34). Use 'ver' e confira o fio do cursor.
+  +10.527 s | pronto
+  +14.036 s | > pulso a 1000
+  +14.036 s | Pulso recusado: leitura do potenciometro invalida (-34). Use 'ver' e confira o fio do cursor.
+  +14.036 s | pronto

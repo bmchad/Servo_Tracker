@@ -1,0 +1,44 @@
+T10c e T09f · placa desligada solta os reles? · potenciometro religado · 2026-12-07 (noite)
+=========================================================================================
+
+--- T10c · com a Freedom desplugada, os reles ficam soltos? -------------------
+Por que: os modulos de rele seguem alimentados pelo rabicho USB da controladora
+mesmo com a placa desligada. Hipotese (nao medida ate aqui): corrente do modulo
+vazando pela entrada IN para dentro da placa desligada, pelos diodos de protecao
+dos pinos, acionaria os reles. Com 12 V e o motor ligados, o motor giraria sem
+controle.
+Montagem: modulos alimentados; Freedom desplugada do USB. Pedido: tirar o
+fusivel antes (o usuario nao confirmou se tirou).
+Criterio (definido antes): nenhum LED de rele aceso, nem fraco; nenhum clique.
+Relato do usuario: "nenhum rele acendeu".  PASSOU.
+Leitura: com estes modulos, a placa desligada deixa os reles soltos. A regra
+"rele solto = motor sem energia" vale tambem com a placa sem energia. Observado a
+olho (LEDs), nao medido em corrente.
+
+--- Continuidade dos fios do potenciometro (Freedom desplugada) ---------------
+Relato do usuario: "o teste de condutividade funcionou. reconectei o cabo azul no
+ptc2, o marrom no gnd e o bege no 3v3". Os tres fios foram recolocados; o relato
+nao diz qual estava fora do lugar. Valor real do potenciometro: 1 kohm (secao
+3.4 do relatorio).
+
+--- T09f · leitura do potenciometro depois de religar -------------------------
+Comando: python tools/bancada.py --uid ... --porta COM12 estado --segundos 0.5 --escutar 3 --enviar ver
+Criterio (definido antes): N entre 200 e 3900 (longe dos trilhos) e ruido mediano <= 10.
+1a leitura: o comando chegou embaralhado ("Comando desconhecido: ''"): a ponte
+USB-serial acabara de ser religada. A ferramenta passou a esperar 0,5 s e mandar
+um Enter de limpeza antes do comando.
+2a leitura:
+  | angulo = 84,3 | N=1151 ruido  2
+  | angulo = 84,2 | N=1150 ruido  1
+  | angulo = 84,3 | N=1151 ruido  2
+  | angulo = 84,2 | N=1150 ruido 17
+  | angulo = 84,3 | N=1151 ruido  9
+  | angulo = 84,3 | N=1151 ruido  5
+  | angulo = 84,3 | N=1151 ruido  2
+  | angulo = 84,3 | N=1151 ruido  2
+  | angulo = 84,2 | N=1150 ruido  3
+  | Parou de ler.
+  | pronto
+T09: PASSOU {"linhas_de_medida": 12, "ruido_mediano": 2.5, "ruido_max": 17, "N_min": 1150, "N_max": 1151, "linhas_colado_no_trilho": 0, "maior_salto_N": 1, "picos_isolados": 0}
+Resultado: PASSOU. A leitura presa em 4095 do T17 era ligacao: os fios
+recolocados resolveram. Os pulsos do T17 podem partir.

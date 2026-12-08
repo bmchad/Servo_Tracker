@@ -1,0 +1,62 @@
+T13 a T15 · correcao do modulo B e testes de seguranca da fiacao · 2026-12-07 (noite)
+==================================================================================
+
+--- Correcao feita pelo usuario (do T12c) --------------------------------------
+Rele do modulo B (LIGA), antes: borne 1 (NC) = +12 V (vermelho); borne 2 (COM)
+= fio azul (X, ao COM do rele da esquerda do modulo A); borne 3 (NO) = negativo
+(preto, galho da emenda que tambem leva o negativo ao borne 2 do rele da direita
+do modulo A).
+Pedido: o preto sai do borne 3 e a ponta e isolada; o vermelho (+) vai do borne 1
+para o borne 3 (NO); o borne 1 (NC) fica vazio.
+Relato do usuario: "coloquei o positivo da bateria no nf do rele do modulo 2, e
+deixei o negativo fora e encapado". "NF" (normalmente fechado) seria o NC: a
+posicao foi conferida por medicao (T13, abaixo).
+Por que: com o + no NC, o motor gira com o rele solto (placa desligada, reset,
+travada) e as protecoes do firmware, que soltam os reles, LIGARIAM o motor. Com o
++ no NO, o motor so gira enquanto a placa aciona o LIGA ("homem morto", rele.md
+§5, DV-18).
+
+Montagem dos testes: 12 V fora dos bornes (fios da saida da controladora
+soltos; T10b). Motor desconectado. Multimetro em ohms; pontas = 0,2 ohm.
+Pontos: P+ = borne onde o vermelho ficou (modulo B); P- = borne 2 do rele da
+direita do modulo A (GND); V = borne 1 do rele da esquerda do modulo A (fio
+vermelho do motor); Z = borne 1 do rele da direita do modulo A (fio azul).
+
+--- T13 · o + so chega ao COM do LIGA com o rele acionado ----------------------
+Criterio: sem comando, P+ x borne 2 do modulo B = OL; com 'liga 30', ~0,2 ohm.
+ sem comando: relato "ta dando 11 Mohms a resistencia entre o azul parafuso que
+   ta conectado no positivo e o fio azul" -> 11 Mohm = ABERTO.  PASSOU.
+   O + esta no NO (o "nf" do relato foi so o nome).
+ com 'liga 30': PASSOU (relato do usuario: "todos os testes deram certo"; sem os numeros).
+
+--- T14 · nenhum estado liga o + no GND ----------------------------------------
+Criterio: P+ x P- = OL sem comando, com 'liga 30', 'sentido 30' e 'tudo 30'.
+ PASSOU nos quatro estados (relato do usuario: "todos os testes deram certo"; sem os numeros).
+ Antes das medidas em ohms: 0 V entre P+ e P- (V DC), pedido como regra; incluido no relato.
+ Conferencia do GND: borne 2 do rele da direita (A) x ponta do preto que ia a controladora ~0,2 ohm: incluida no relato.
+ Leitura: nenhuma combinacao dos reles liga o + no GND. A fiacao pode receber os 12 V (T16), ainda sem o motor.
+
+--- T15 · o inversor inverte ---------------------------------------------------
+Criterio: sem comando, P+ x V e P+ x Z = OL. Com 'liga 30': P+ x V ~0,2 e P- x Z
+~0,2. Com 'tudo 30': P+ x Z ~0,2 e P- x V ~0,2.
+ Em ohms: nao confirmado (a tabela estava numa mensagem anterior).
+ RESOLVIDO COM TENSAO no T16 (passos 4 e 5): o sinal de V x Z inverte entre 'liga' e 'tudo'. PASSOU.
+
+--- T16 · primeira energizacao, sem o motor -------------------------------------
+Montagem: motor desconectado (pontas isoladas). Fusivel de lamina (<= 10 A,
+DV-03) no fio vermelho (+), pedido como pre-condicao. Vermelho e preto de volta
+na saida de CARGA da controladora. Multimetro em V DC. Ponta vermelha em V e
+preta em Z nos passos 2 a 5. 'sem12v' digitado: excecao so para este teste, com o
+motor desconectado. Segurar com 12 V nao move nada sem o motor.
+Criterios (definidos antes):
+ 1) sem comando, P+ x P-: ~12,5 V (chegou energia)
+ 2) sem comando, V x Z: 0 V (rele solto = motor sem energia)
+ 3) 'sentido 5', V x Z: 0 V (SENTIDO sozinho nao energiza)
+ 4) 'liga 5', V x Z: ~+12 V
+ 5) 'tudo 5', V x Z: ~-12 V (o inversor inverte)
+ sempre: nada esquenta, nenhum cheiro, fusivel inteiro.
+Relato do usuario: "todos os testes bem sucedidos, vou reconectar o motor".
+Resultado: PASSOU nos cinco passos, segundo o relato. Sem os numeros.
+Leitura: a regra de seguranca (rele solto = motor sem energia) vale com 12 V de
+verdade, e o inversor troca a polaridade. Isso fecha o T15 e o bloqueio dos 12 V
+da secao 1.5 do relatorio.

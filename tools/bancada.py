@@ -24,9 +24,14 @@ Subcomandos
            amostra os pinos ao mesmo tempo. SO SEM 12 V NOS BORNES: exige
            --sem-12v. Nunca manda 'pulso'.
 
+  pulsos   T17: manda pela serial cinco pulsos no motor (A e B, 200 e 500 ms,
+           e um de 1 s cortado por Enter) e amostra os pinos ao mesmo tempo.
+           SO com o motor desacoplado da estrutura e alguem olhando: exige
+           --motor-desacoplado.
+
 O 'estado --enviar' so manda comandos do modo bancada que NAO acionam rele
-(ver, estado, ajuda). Pulsos sao sempre digitados por uma pessoa olhando a
-bancada.
+(ver, estado, ajuda). Pulso no motor, so pelo roteiro 'pulsos' ou digitado por
+uma pessoa olhando a bancada.
 
 Rode com o Python do venv do MCUXpresso, que ja tem pyocd e pyserial:
   python tools/bancada.py estado
@@ -280,6 +285,14 @@ def cmd_estado(args):
         ser = LeitorSerial(args.porta)
         ser.iniciar()
         if args.enviar:
+            # Logo depois de a placa ser religada, a ponte USB-serial (DAPLink) pode
+            # ainda nao ter aplicado os 115200: os primeiros bytes chegam
+            # embaralhados (visto em 2026-12-07: "Comando desconhecido: ''"). Espera,
+            # e um Enter sozinho descarta qualquer linha parcial (a placa ignora
+            # linha vazia).
+            time.sleep(0.5)
+            ser.enviar("")
+            time.sleep(0.2)
             ser.enviar(args.enviar)
         time.sleep(escutar)
         if args.enviar == "ver":
@@ -425,6 +438,143 @@ def cmd_reles(args):
         if s.strip() and not s.startswith("  "):
             print(f"  {t:+7.3f} s | {s}")
     return 0 if all(res[c]["ok"] for c in ("recusa", "liga", "sentido", "tudo", "enter", "geral")) else 1
+
+
+# --------------------------------------------------------------------- pulsos
+# T17: pulsos curtos no motor, mandados pela serial, com os pinos amostrados ao
+# mesmo tempo. So com o motor DESACOPLADO da estrutura, preso na bancada, e uma
+# pessoa olhando: exige --motor-desacoplado. O firmware limita cada pulso a 1 s;
+# o mais longo deste roteiro e cortado por Enter em ~0,6 s. Nunca manda os
+# comandos de segurar.
+ROTEIRO_PULSOS = (
+    # (instante em s, linha mandada, janela avaliada, ms pedido)
+    (1.0, "pulso a 200", "a200", 200),
+    (4.0, "pulso b 200", "b200", 200),
+    (7.0, "pulso a 500", "a500", 500),
+    (10.5, "pulso b 500", "b500", 500),
+    (14.0, "pulso a 1000", "enter", 1000),
+    (14.6, "", None, None),            # Enter: tem de cortar o pulso de 1 s
+)
+DURACAO_PULSOS_S = 18.0
+
+
+def janela_ativa(amostras, t_ini, t_fim, pino):
+    """Primeira e ultima amostra com o pino da porta D em 0 V dentro da janela."""
+    ts = [a["t"] for a in amostras
+          if t_ini <= a["t"] < t_fim and estado_pino(a, "D", pino)[0] == "ativo"]
+    if not ts:
+        return None
+    return {"de_s": round(min(ts), 3), "ate_s": round(max(ts), 3),
+            "duracao_s": round(max(ts) - min(ts), 3), "amostras": len(ts)}
+
+
+def cmd_pulsos(args):
+    if not args.motor_desacoplado:
+        sys.exit("Recusado: este roteiro LIGA O MOTOR. So rode com o motor desacoplado da "
+                 "estrutura, preso na bancada e alguem olhando, e diga isso com "
+                 "--motor-desacoplado.")
+    saida = Path(args.saida)
+    saida.mkdir(parents=True, exist_ok=True)
+
+    ser = LeitorSerial(args.porta)
+    ser.iniciar()
+    enviados = []
+    with abrir_sessao(args.uid) as sessao:
+        alvo = sessao.target
+        base, _ = amostrar(alvo, 0.5, time.perf_counter())
+        presos = sorted({nome for a in base for (nome, p, n, tipo) in PINOS
+                         if tipo == "rele" and estado_pino(a, p, n)[0] in ("ativo", "duvida")})
+        if presos:
+            print(f"TRAVA: {', '.join(presos)} ja acionado antes do roteiro. Nada foi mandado.")
+            ser.parar()
+            return 2
+
+        t0 = time.perf_counter()
+
+        def mandar():
+            for (t, linha, _, _) in ROTEIRO_PULSOS:
+                espera = t0 + t - time.perf_counter()
+                if espera > 0:
+                    time.sleep(espera)
+                ser.enviar(linha)
+                enviados.append((round(time.perf_counter() - t0, 3), linha or "<Enter>"))
+
+        th = threading.Thread(target=mandar, daemon=True)
+        th.start()
+        amostras, erros = amostrar(alvo, DURACAO_PULSOS_S, t0)
+        th.join(1)
+    time.sleep(0.3)
+    ser.parar()
+    linhas = [(t - t0, s) for (t, s) in ser.linhas]
+    texto = [s for _, s in linhas]
+
+    # O que o firmware diz de cada pulso, na ordem: "Pulso A: R1 fechado por 201 ms (parou por: tempo)"
+    relatos = [(m.group(1), int(m.group(2)), m.group(3)) for s in texto
+               if (m := re.search(r"Pulso ([AB]): R1 fechado por (\d+) ms \(parou por: ([^)]+)\)", s))]
+    movimentos = [s.strip() for s in texto if "->" in s]
+
+    res = {"porta": args.porta, "enviados": enviados, "amostras": len(amostras),
+           "erros_de_leitura": erros, "taxa_hz": round(len(amostras) / DURACAO_PULSOS_S, 1),
+           "relatos_do_firmware": relatos, "movimento_de_N": movimentos}
+
+    janelas = [(rot, t, ms) for (t, _, rot, ms) in ROTEIRO_PULSOS if rot]
+    for i, (rot, t_ini, ms) in enumerate(janelas):
+        t_fim = janelas[i + 1][1] if i + 1 < len(janelas) else DURACAO_PULSOS_S
+        liga = janela_ativa(amostras, t_ini, t_fim, 4)
+        sentido = janela_ativa(amostras, t_ini, t_fim, 2)
+        relato = relatos[i] if i < len(relatos) else None
+        if rot == "enter":
+            ok = (liga is not None and 0.2 <= liga["duracao_s"] <= 0.9 and sentido is None
+                  and relato is not None and relato[2] == "Enter")
+        else:
+            alvo_s = ms / 1000
+            dur_ok = liga is not None and alvo_s - 0.03 <= liga["duracao_s"] <= alvo_s + 0.05
+            if rot.startswith("a"):
+                ok = dur_ok and sentido is None
+            else:   # sentido B: SENTIDO assenta antes de R1 fechar e solta depois de R1 abrir
+                ok = (dur_ok and sentido is not None
+                      and sentido["de_s"] <= liga["de_s"] and liga["ate_s"] <= sentido["ate_s"])
+            ok = ok and relato is not None and relato[2] == "tempo" \
+                and abs(relato[1] - ms) <= 40
+        res[rot] = {"ok": ok, "pedido_ms": ms, "relato_firmware": relato,
+                    "liga_PTD4": liga, "sentido_PTD2": sentido}
+
+    fim = [a for a in amostras if a["t"] >= DURACAO_PULSOS_S - 1.0]
+    duvidas = sum(1 for a in amostras for (nome, p, n, tipo) in PINOS
+                  if tipo == "rele" and estado_pino(a, p, n)[0] == "duvida")
+    res["geral"] = {
+        "ok": (bool(fim) and duvidas == 0 and len(relatos) == 5
+               and all(estado_pino(a, "D", n)[0] == "inativo" for a in fim for n in (2, 4))
+               and not any("FALHA" in s or "recusado" in s for s in texto)),
+        "pulsos_relatados": len(relatos), "amostras_em_duvida": duvidas,
+        "tudo_solto_no_fim": bool(fim) and all(
+            estado_pino(a, "D", n)[0] == "inativo" for a in fim for n in (2, 4)),
+        "PTD3_sempre_alta_z": all(estado_pino(a, "D", 3)[0] == "alta_z" for a in amostras),
+    }
+
+    with open(saida / "serial_pulsos.txt", "w", encoding="utf-8") as f:
+        for t, s in linhas:
+            f.write(f"{t:+9.3f} s | {s}\n")
+    with open(saida / "pinos_pulsos.txt", "w", encoding="utf-8") as f:
+        f.write("t_s,LIGA_PTD4,SENTIDO_PTD2,PTD3,cor_led\n")
+        for a in amostras:
+            cl = [estado_pino(a, p, n)[0] for (nome, p, n, tipo) in PINOS if tipo == "rele"]
+            f.write(f"{a['t']:.4f},{cl[0]},{cl[1]},{cl[2]},{cor_led(a)}\n")
+    with open(saida / "resumo_pulsos.txt", "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False, indent=2)
+
+    chaves = [rot for (rot, _, _) in janelas] + ["geral"]
+    print(f"{len(amostras)} amostras em {DURACAO_PULSOS_S:g} s ({res['taxa_hz']} Hz), "
+          f"{erros} leituras com erro")
+    for chave in chaves:
+        print(f"{chave:6s}: {'PASSOU' if res[chave]['ok'] else 'FALHOU'}  "
+              + json.dumps({k: v for k, v in res[chave].items() if k != 'ok'},
+                           ensure_ascii=False))
+    print("--- serial:")
+    for t, s in linhas:
+        if s.strip() and not s.startswith("  ") or "->" in s or "N antes" in s:
+            print(f"  {t:+7.3f} s | {s}")
+    return 0 if all(res[c]["ok"] for c in chaves) else 1
 
 
 # ----------------------------------------------------------------------- boot
@@ -621,8 +771,14 @@ def main():
     r.add_argument("--sem-12v", action="store_true",
                    help="declara que NAO ha 12 V nos bornes dos reles (obrigatorio)")
     r.add_argument("--saida", required=True, help="pasta das evidencias")
+    m = sub.add_parser("pulsos", help="T17: pulsos curtos no motor pela serial e pinos pelo "
+                                      "depurador. SO com o motor desacoplado e alguem olhando")
+    m.add_argument("--motor-desacoplado", action="store_true",
+                   help="declara que o motor esta solto da estrutura e preso na bancada (obrigatorio)")
+    m.add_argument("--saida", required=True, help="pasta das evidencias")
     args = ap.parse_args()
-    return {"estado": cmd_estado, "boot": cmd_boot, "reles": cmd_reles}[args.cmd](args)
+    return {"estado": cmd_estado, "boot": cmd_boot, "reles": cmd_reles,
+            "pulsos": cmd_pulsos}[args.cmd](args)
 
 
 if __name__ == "__main__":

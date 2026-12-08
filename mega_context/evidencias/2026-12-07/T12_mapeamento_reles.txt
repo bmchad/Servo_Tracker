@@ -1,0 +1,62 @@
+T12 · mapeamento dos reles com o multimetro · 2026-12-07 (noite)
+=================================================================
+
+Montagem: 12 V fora (os dois fios da saida da controladora soltos na
+controladora). Roteiro pedia o motor desconectado (nao confirmado). Placa do
+tracker (COM12) no modo bancada. Comandos digitados pelo usuario no monitor
+serial: sem12v; liga 30 para o modulo B; sentido 30 para o modulo A.
+Multimetro em continuidade.
+
+Criterio (definido antes): em cada rele, um par de bornes apita solto (COM-NC)
+e outro acionado (COM-NO), com um borne em comum; o rele do modulo B muda com
+'liga' e os dois do modulo A com 'sentido'.
+
+--- Tabela do usuario (literal) ---------------------------------------------
+Rele _direita__ (modulo _a_):  NC = borne _1_   COM = borne _2_   NO = borne _3_
+  borne 1: fio __verde____ -> vai para _fio azul do motor de parabrisa_____
+  borne 2: fio ___preto___ -> vai para __gnd____
+  borne 3: fio ___vermelho___ -> vai para _fio azul do motor_____
+
+Rele _esquerda__ (modulo _a_):  NC = borne _1_   COM = borne _2_   NO = borne 3__
+  borne 1: fio ___vermehlo___ -> vai para ____vermelho do motor__
+  borne 2: fio __azul____ -> vai para ___borne COM do modulo b___
+  borne 3: fio ___verde___ -> vai para __azul do motor____
+
+Rele _esquerda__ (modulo _b_):  NC = borne _1_   COM = borne _2_   NO = borne _3_
+  borne 1: fio __vermehlo____ -> vai para ___positivo da bateria___
+  borne 2: fio ___azul___ -> vai para ___borne com do modula a da esqueda___
+  borne 3: fio __preto____ -> vai para _____gnd_
+
+--- Resultado do criterio ----------------------------------------------------
+PASSOU. Os tres reles tem NC, COM e NO identificados (NC = 1, COM = 2, NO = 3 em
+todos). Pelo roteiro, o modulo B mudou com 'liga' e o modulo A com 'sentido':
+isso fecha o T11 (qual rele obedece a qual comando).
+
+--- Analise de seguranca (Claude, a partir da tabela; nao e medicao) ---------
+Nomes: X = fio azul entre o COM do B-esquerda e o COM do A-esquerda.
+  B-esquerda (LIGA):   solto -> X = +12 V (NC);  acionado -> X = GND (NO)
+  A-esquerda (SENTIDO): solto -> X no VERMELHO do motor (NC); acionado -> X no AZUL (NO)
+  A-direita (SENTIDO):  COM = GND; solto -> GND no AZUL (NC); acionado -> GND no
+                        fio do borne 3 (a tabela diz "azul do motor")
+
+Leitura 1 (literal: borne 3 do A-direita no AZUL do motor):
+  LIGA solto,    SENTIDO solto:    vermelho = +12, azul = GND  -> MOTOR GIRA
+  LIGA solto,    SENTIDO acionado: azul = +12 e azul = GND     -> CURTO DIRETO DA BATERIA
+  LIGA acionado, SENTIDO solto:    vermelho = GND, azul = GND  -> parado
+  LIGA acionado, SENTIDO acionado: azul = GND, vermelho solto  -> parado
+
+Leitura 2 (provavel pelas cores: borne 3 do A-direita no VERMELHO do motor):
+  LIGA solto,    SENTIDO solto:    vermelho = +12, azul = GND  -> MOTOR GIRA
+  LIGA solto,    SENTIDO acionado: azul = +12, vermelho = GND  -> MOTOR GIRA ao contrario
+  LIGA acionado, qualquer SENTIDO: os dois fios em GND         -> parado
+  E, ao trocar o SENTIDO com LIGA solto, se um rele do modulo A trocar antes do
+  outro, +12 e GND caem no mesmo fio por alguns ms (curto transitorio).
+
+"LIGA solto e SENTIDO solto" e o estado com a placa desligada, em reset, no boot
+e ociosa (T07, T10). Nas duas leituras, a fiacao poe o motor GIRANDO nesse
+estado: e o caso da DV-18 (a alimentacao no NC do R1, rele.md §6.3). A logica
+do rele do modulo B esta invertida em relacao a v1, que e "rele solto = motor
+sem energia".
+
+Veredito de seguranca: PERIGOSO. 12 V continua bloqueado. Correcao proposta no
+relatorio_bancada.md (secao 3), a confirmar antes de mexer.
