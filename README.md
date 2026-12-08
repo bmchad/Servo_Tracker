@@ -137,9 +137,24 @@ Na placa do tracker (COM12), com o firmware no modo bancada.
 | T17 (3ª tentativa) | a placa comanda os pulsos certos, e o motor gira nos dois sentidos | ✅ **placa:** 5 pulsos com os tempos certos medidos no pino (0,19 s, 0,19 s, 0,49 s, 0,49 s), SENTIDO na ordem segura, o pulso de 1 s cortado pelo Enter em 577 ms. Repetido com os mesmos números. ✅ **A olho:** gira nos dois sentidos; o A é horário; o fusível ficou inteiro | [resumo](mega_context/evidencias/2026-12-07/T17_pulsos/resumo_pulsos.txt), [serial](mega_context/evidencias/2026-12-07/T17_pulsos/serial_pulsos.txt), [repetição](mega_context/evidencias/2026-12-07/T17_pulsos_repeticao/resumo_pulsos.txt) |
 | T17 (1ª e 2ª) | — | 1ª tentativa: os pulsos foram **recusados**, porque o potenciômetro estava colado no trilho (N = 4095). A proteção "sem leitura confiável, o motor não parte" funcionou. Repetir com o potenciômetro no meio | [tentativa 1](mega_context/evidencias/2026-12-07/T17_tentativa1_recusados/serial_pulsos.txt) |
 
-### Etapa 2: potenciômetro com o motor (pendente)
+### Etapa 2: potenciômetro com o motor (em andamento)
 
-T18 (pulsos com o potenciômetro acoplado: sentido, velocidade e inércia) e T19+ (o laço fechado da v1).
+Com a placa solar no eixo e o potenciômetro preso direto a ele. O usuário pede para manter ±90° a partir
+da horizontal. Ferramenta: `tools/bancada.py t18`. Ela manda um pulso por vez, confere pelo número de
+série do USB que a porta é a placa do tracker e recusa o pulso com o N a menos de 400 contagens de uma
+ponta.
+
+| ID | O que prova | Resultado | Evidência |
+|---|---|---|---|
+| T18 (1ª tentativa) | pulsos com a placa acoplada: sentido, velocidade e embalo | ⏸️ sem resultado. A peça impressa que liga o motor à placa **quebrou**, e a placa girou solta como um pêndulo (~85°). ✅ De quebra, o potenciômetro leu esse giro com ruído de 1 a 13 contagens por leitura: o mau contato está descartado | [T18](mega_context/evidencias/2026-12-08/T18_placa_acoplada.txt) |
+| T11c | os relés obedecem depois que o circuito foi para a caixa | ✅ depois de corrigir o mau contato do cabo USB que alimenta os módulos (relato do usuário) | [T18](mega_context/evidencias/2026-12-08/T18_placa_acoplada.txt) |
+| T17b | o motor gira depois da caixa | ⏸️ o GND da controladora estava solto. Foi corrigido, mas o motor ainda não foi testado de novo | [T18](mega_context/evidencias/2026-12-08/T18_placa_acoplada.txt) |
+
+**Lição:** a mudança para a caixa soltou três conexões de uma vez: o cabo USB dos módulos, a peça do eixo e
+o GND da controladora. As três davam o mesmo sintoma, "o motor não gira", e só o teste por partes (relés,
+depois potência, depois mecânica) separou uma da outra.
+
+Próximo: T17b de novo, a peça nova, depois o T18 e o T19+ (o laço fechado).
 
 ### Etapa 3: ângulo solar (em andamento: só a conta)
 

@@ -29,9 +29,16 @@ Subcomandos
            SO com o motor desacoplado da estrutura e alguem olhando: exige
            --motor-desacoplado.
 
+  t18      T18 (etapa 2): UM pulso no motor, ou so a leitura do N, com a placa
+           solar acoplada e o potenciometro preso ao eixo dela. So serial.
+           Confere pelo numero de serie do USB que a porta e a placa do
+           tracker e recusa o pulso com o N perto de um trilho. Pulso exige
+           --alguem-olhando (alguem olhando a placa, com a mao no fusivel).
+           Anexa a serial e um resumo ao .txt de --saida.
+
 O 'estado --enviar' so manda comandos do modo bancada que NAO acionam rele
-(ver, estado, ajuda). Pulso no motor, so pelo roteiro 'pulsos' ou digitado por
-uma pessoa olhando a bancada.
+(ver, estado, ajuda). Pulso no motor, so pelo roteiro 'pulsos', pelo 't18' ou
+digitado por uma pessoa olhando a bancada.
 
 Rode com o Python do venv do MCUXpresso, que ja tem pyocd e pyserial:
   python tools/bancada.py estado
@@ -51,6 +58,7 @@ from pathlib import Path
 
 import serial  # pyserial
 from pyocd.core.helpers import ConnectHelper
+from serial.tools import list_ports
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -577,6 +585,152 @@ def cmd_pulsos(args):
     return 0 if all(res[c]["ok"] for c in chaves) else 1
 
 
+# ------------------------------------------------------------------------ t18
+# T18 (etapa 2): UM comando por vez, com a placa solar presa ao motor, o
+# potenciometro preso ao eixo dela e alguem olhando com a mao no fusivel. So
+# serial, sem pyocd: o T17 ja provou os pinos. Antes de cada pulso:
+#  - confere pelo numero de serie do USB que a porta e a placa do tracker;
+#  - le o N com 'ver' e recusa o pulso com o N perto de um trilho. O firmware
+#    so corta a 20 contagens do fim (POT_MARGEM_TRILHO): tarde demais com o
+#    potenciometro preso ao eixo, porque o embalo levaria o cursor ao batente.
+#    Perto de um trilho so passa o pulso que AFASTA dele, e so depois que o
+#    sentido que faz o N subir for conhecido (--sobe, resultado do T18a).
+# Cada execucao ANEXA a serial e um resumo ao .txt de --saida.
+T18_MS_MAX = 500               # o firmware aceita ate 1000; com a placa presa, menos
+T18_MARGEM_PADRAO = 400        # contagens: ~26 graus num potenciometro de 270 graus
+T18_LER_S = 1.3                # 'ver' por 1,3 s: ~5 leituras (uma a cada 250 ms)
+N_MAX = 4095
+RE_RELATO = re.compile(r"Pulso ([AB]): R1 fechado por (\d+) ms \(parou por: ([^)]+)\)")
+RE_NS = re.compile(r"N antes (\d+) \| no corte (\d+) \(([+-]\d+)\) \| (\d+) ms depois (\d+) "
+                   r"\(([+-]\d+) sozinho\)")
+
+
+def porta_e_do_uid(porta, uid):
+    """(ok, texto): a porta serial e da DAPLink com este unique id?"""
+    for p in list_ports.comports():
+        if p.device.upper() == porta.upper():
+            if p.serial_number == uid:
+                return True, f"{porta} = probe {uid}"
+            return False, f"{porta} e do probe {p.serial_number}, nao de {uid}"
+    return False, f"{porta} nao existe (a placa esta no USB?)"
+
+
+def esperar(ser, ini, padroes, segundos):
+    """Espera uma linha nova (a partir do indice ini) com um dos padroes."""
+    fim = time.perf_counter() + segundos
+    while time.perf_counter() < fim:
+        for (_, s) in ser.linhas[ini:]:
+            if any(p in s for p in padroes):
+                return s
+        time.sleep(0.02)
+    return None
+
+
+def ler_ns(ser, segundos=T18_LER_S):
+    """'ver' por alguns segundos e Enter. Devolve (Ns lidos, algum colado no trilho)."""
+    ini = len(ser.linhas)
+    ser.enviar("ver")
+    time.sleep(segundos)
+    ser.enviar("")
+    # O firmware descarta o que chegar antes de acabar o comando: espera o fim.
+    esperar(ser, ini, ("Parou de ler",), 1.5)
+    time.sleep(0.15)
+    medidas = [s for (_, s) in ser.linhas[ini:] if s.startswith("angulo = ")]
+    ns = [int(m.group(1)) for s in medidas if (m := re.search(r"N=\s*(-?\d+)", s))]
+    return ns, any("colado no trilho" in s for s in medidas)
+
+
+def cmd_t18(args):
+    pulso = args.acao != "ler"
+    if pulso and not args.alguem_olhando:
+        sys.exit("Recusado: este comando LIGA O MOTOR com a placa solar presa. So com alguem "
+                 "olhando a placa e com a mao no fusivel; diga isso com --alguem-olhando.")
+    if not args.uid:
+        sys.exit("Recusado: passe --uid com o numero de serie da placa do tracker.")
+    porta_ok, porta_txt = porta_e_do_uid(args.porta, args.uid)
+    if not porta_ok:
+        sys.exit(f"Recusado: {porta_txt}.")
+    if pulso and not 50 <= args.ms <= T18_MS_MAX:
+        sys.exit(f"Recusado: com a placa presa, use de 50 a {T18_MS_MAX} ms.")
+
+    saida = Path(args.saida)
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    quando = time.strftime("%Y-%m-%d %H:%M:%S")
+    resumo = []
+    mandou = terminou = False
+    ser = LeitorSerial(args.porta)
+    ser.iniciar()
+    t0 = time.perf_counter()
+    try:
+        time.sleep(0.5)
+        ser.enviar("")                  # limpa uma linha pela metade no firmware
+        time.sleep(0.4)
+        ns, trilho = ler_ns(ser)
+        if not ns:
+            resumo.append("RECUSADO: o 'ver' nao devolveu leitura (firmware no modo bancada?)")
+            return 2
+        n_antes = int(statistics.median(ns))
+        resumo.append(f"N antes: {n_antes} (mediana de {len(ns)} leituras, de {min(ns)} a "
+                      f"{max(ns)})" + ("  COLADO NO TRILHO" if trilho else ""))
+        if not pulso:
+            return 0
+
+        baixo, alto = n_antes < args.margem, n_antes > N_MAX - args.margem
+        if baixo or alto:
+            afasta = args.sobe is not None and (
+                (baixo and args.acao == args.sobe) or (alto and args.acao != args.sobe))
+            if not afasta:
+                resumo.append(f"RECUSADO: N = {n_antes} esta a menos de {args.margem} contagens "
+                              f"de um trilho, e nao se sabe se o pulso {args.acao.upper()} afasta "
+                              "dele (--sobe vem do T18a).")
+                return 2
+
+        ini = len(ser.linhas)
+        ser.enviar(f"pulso {args.acao} {args.ms}")
+        mandou = True
+        fim = esperar(ser, ini, ("  -> ", "recusado", "FALHA", "invalid"),
+                      (320 + args.ms + 500) / 1000 + 3.0)
+        terminou = fim is not None
+        textos = [s for (_, s) in ser.linhas[ini:]]
+        rel = next((m for s in textos if (m := RE_RELATO.search(s))), None)
+        nl = next((m for s in textos if (m := RE_NS.search(s))), None)
+        if rel is None or nl is None:
+            resumo.append("SEM O RELATO COMPLETO DO FIRMWARE: veja a serial")
+            return 1
+        fechado, d_corte, d_sozinho = int(rel.group(2)), int(nl.group(3)), int(nl.group(6))
+        resumo.append(f"pulso {rel.group(1)}: pedido {args.ms} ms, R1 fechado {fechado} ms, "
+                      f"parou por: {rel.group(3)}")
+        resumo.append(f"N do firmware: antes {nl.group(1)} | no corte {nl.group(2)} "
+                      f"({d_corte:+d}) | {nl.group(4)} ms depois {nl.group(5)} "
+                      f"({d_sozinho:+d} sozinho)")
+        if fechado > 0:
+            resumo.append(f"velocidade media com R1 fechado: {1000 * d_corte / fechado:+.0f} "
+                          "contagens/s")
+        ns2, trilho2 = ler_ns(ser)
+        if ns2:
+            n_fim = int(statistics.median(ns2))
+            resumo.append(f"N assentado: {n_fim} (mediana de {len(ns2)}; {n_fim - n_antes:+d} "
+                          "desde o N antes)" + ("  COLADO NO TRILHO" if trilho2 else ""))
+        return 0 if rel.group(3) == "tempo" else 1
+    finally:
+        if mandou and not terminou:
+            ser.enviar("")              # Enter: corta o pulso se ainda estiver ligado
+            time.sleep(0.3)
+        time.sleep(0.2)
+        ser.parar()
+        with open(saida, "a", encoding="utf-8") as f:
+            f.write(f"\n=== {quando} | t18 {args.acao}"
+                    + (f" {args.ms} ms" if pulso else "") + f" | {porta_txt}\n")
+            if args.nota:
+                f.write(f"nota: {args.nota}\n")
+            for (t, s) in ser.linhas:
+                f.write(f"{t - t0:+8.3f} s | {s}\n")
+            for r in resumo:
+                f.write(f"RESUMO: {r}\n")
+        for r in resumo:
+            print(r)
+
+
 # ----------------------------------------------------------------------- boot
 def segmentos_de_cor(amostras, minimo_s=0.05):
     """[[cor, t_inicio], ...], sem os transitorios de troca de cor."""
@@ -776,9 +930,22 @@ def main():
     m.add_argument("--motor-desacoplado", action="store_true",
                    help="declara que o motor esta solto da estrutura e preso na bancada (obrigatorio)")
     m.add_argument("--saida", required=True, help="pasta das evidencias")
+    t = sub.add_parser("t18", help="T18: UM pulso, ou so a leitura do N, com a placa solar "
+                                   "acoplada. Anexa a serial a um .txt")
+    t.add_argument("acao", choices=("ler", "a", "b"), help="ler o N, ou pulso no sentido A/B")
+    t.add_argument("ms", type=int, nargs="?", default=0, help="duracao do pulso")
+    t.add_argument("--alguem-olhando", action="store_true",
+                   help="declara que alguem olha a placa com a mao no fusivel (obrigatorio "
+                        "para pulso)")
+    t.add_argument("--saida", required=True, help="arquivo .txt da evidencia (anexa)")
+    t.add_argument("--nota", default="", help="texto gravado junto, ex.: o angulo medido")
+    t.add_argument("--margem", type=int, default=T18_MARGEM_PADRAO,
+                   help="recusa o pulso com o N a menos disto de um trilho")
+    t.add_argument("--sobe", choices=("a", "b"),
+                   help="o sentido que faz o N subir (resultado do T18a)")
     args = ap.parse_args()
     return {"estado": cmd_estado, "boot": cmd_boot, "reles": cmd_reles,
-            "pulsos": cmd_pulsos}[args.cmd](args)
+            "pulsos": cmd_pulsos, "t18": cmd_t18}[args.cmd](args)
 
 
 if __name__ == "__main__":

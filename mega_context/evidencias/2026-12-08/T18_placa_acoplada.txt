@@ -1,0 +1,299 @@
+T18 · etapa 2 · pulsos com a placa solar acoplada · 2026-12-08
+==============================================================
+
+Montagem (relato do usuario, 2026-12-08):
+ - placa solar num eixo horizontal, alinhado norte-sul com a bussola do celular
+   (falta saber se o app mostrava o norte verdadeiro ou o magnetico; em Sao
+   Paulo eles diferem ~21 graus, o que so importa no tempo real, T21);
+ - potenciometro de 1 kohm preso direto ao eixo da placa;
+ - a placa gira livre, sem batentes. O usuario pede para MANTER +-90 graus a
+   partir da posicao reta (horizontal).
+Firmware: modo bancada (o mesmo do T17). Placa do tracker: COM12, probe
+0200000025354E45004F400E47D600212611000097969900.
+Ferramenta: tools/bancada.py t18 (so serial). Confere o numero de serie do USB
+da porta; le o N com 'ver' antes e depois; recusa o pulso com o N a menos de
+400 contagens de um trilho. O firmware sozinho so cortaria a 20 contagens do
+fim, tarde demais com o potenciometro preso ao eixo.
+
+Convencao de angulo: R = giro da placa a partir da horizontal, + = face virada
+para o OESTE (borda oeste mais baixa). Medido com o inclinometro do celular,
+apoiado na placa com o lado comprido atravessado ao eixo (leste-oeste).
+
+Seguranca: alguem olhando a placa com a mao no fusivel (parada de emergencia),
+maos longe do eixo e do motor, Serial Monitor do VS Code fechado.
+
+T18a · sentido. Criterios (definidos ANTES do teste):
+ 1) cada pulso de 100 ms muda o N mais que 10 contagens (o firmware diz
+    "N SOBE" ou "N DESCE");
+ 2) A e B mudam o N em sentidos opostos;
+ 3) o usuario ve a placa girar para lados opostos e diz para qual;
+ 4) a placa para quando o R1 abre: o N assentado fica estavel;
+ 5) nenhuma recusa, FALHA ou fusivel queimado.
+ Sai daqui: qual sentido do motor leva a placa para o oeste e se o N sobe ou
+ desce com ele.
+
+T18b · velocidade e embalo. Criterios:
+ 1) pulsos de 100, 200 e 300 ms nos dois sentidos: a velocidade com o R1
+    fechado (contagens/s) se repete dentro de +-20 % no mesmo sentido;
+ 2) o embalo depois do corte (N nos 500 ms seguintes) se repete e e menor que
+    a folga de parada planejada (~3 graus);
+ 3) nenhum pulso cortado por trilho.
+
+T18c · curso e calibracao. Criterios:
+ 1) em ~7 posicoes (perto de -85, -60, -30, 0, +30, +60 e +85 graus), o angulo
+    medido no celular e o N;
+ 2) a reta N -> R (minimos quadrados) erra no maximo 3 graus em cada ponto;
+ 3) nas posicoes extremas o N fica a mais de 150 contagens dos trilhos (0 e
+    4095). Se nao ficar, +-90 graus nao cabe no curso do potenciometro;
+ 4) a horizontal (R = 0) cai perto do meio do curso.
+ Sai daqui: o zero (N em R = 0), a escala (contagens por grau), o sinal e os
+ limites de software.
+
+Registro das execucoes (anexado pela ferramenta, na ordem)
+----------------------------------------------------------
+
+=== 2026-12-08 16:52:27 | t18 ler | COM12 = probe 0200000025354E45004F400E47D600212611000097969900
+nota: posicao inicial, antes de qualquer pulso
+  +0.558 s | > 
+  +0.558 s | Comando desconhecido: ''. Digite ajuda.
+  +0.558 s | pronto
+  +0.933 s | > ver
+  +0.933 s | Lendo a cada 250 ms. Enter para parar.
+  +0.933 s | angulo = 150,6 | N=2057 ruido  3
+  +1.242 s | angulo = 150,6 | N=2056 ruido  5
+  +1.492 s | angulo = 150,6 | N=2057 ruido  3
+  +1.743 s | angulo = 150,6 | N=2056 ruido  2
+  +1.995 s | angulo = 150,6 | N=2056 ruido  1
+  +2.243 s | angulo = 150,4 | N=2054 ruido  6
+  +2.494 s | Parou de ler.
+  +2.494 s | pronto
+RESUMO: N antes: 2056 (mediana de 6 leituras, de 2054 a 2057)
+
+=== 2026-12-08 16:54:27 | t18 a 100 ms | COM12 = probe 0200000025354E45004F400E47D600212611000097969900
+nota: T18a: 1o pulso (A, 100 ms). Bateria religada pelo usuario; no 'ler' anterior ela estava desconectada
+  +0.939 s | > ver
+  +0.939 s | Lendo a cada 250 ms. Enter para parar.
+  +0.939 s | angulo = 149,6 | N=2043 ruido  5
+  +1.193 s | angulo = 149,7 | N=2044 ruido  4
+  +1.439 s | angulo = 149,6 | N=2043 ruido  2
+  +1.688 s | angulo = 149,6 | N=2043 ruido 18
+  +2.000 s | angulo = 149,5 | N=2042 ruido  5
+  +2.252 s | angulo = 149,6 | N=2043 ruido  5
+  +2.502 s | Parou de ler.
+  +2.502 s | pronto
+  +2.689 s | > pulso a 100
+  +2.689 s | Pulso A de 100 ms (Enter corta antes)...
+  +3.316 s | Pulso A: R1 fechado por 100 ms (parou por: tempo)
+  +3.316 s |   N antes 2043 | no corte 2042 (-1) | 500 ms depois 2042 (+0 sozinho)
+  +3.316 s |   -> N nao mudou: motor desacoplado, ou nao girou
+  +3.316 s | pronto
+  +3.379 s | > ver
+  +3.379 s | Lendo a cada 250 ms. Enter para parar.
+  +3.379 s | angulo = 149,6 | N=2043 ruido  4
+  +3.624 s | angulo = 149,5 | N=2042 ruido  7
+  +3.873 s | angulo = 149,5 | N=2042 ruido  2
+  +4.184 s | angulo = 149,7 | N=2044 ruido  5
+  +4.433 s | angulo = 149,6 | N=2043 ruido  3
+  +4.683 s | angulo = 149,6 | N=2043 ruido  1
+  +4.932 s | Parou de ler.
+  +4.932 s | pronto
+RESUMO: N antes: 2043 (mediana de 6 leituras, de 2042 a 2044)
+RESUMO: pulso A: pedido 100 ms, R1 fechado 100 ms, parou por: tempo
+RESUMO: N do firmware: antes 2043 | no corte 2042 (-1) | 500 ms depois 2042 (+0 sozinho)
+RESUMO: velocidade media com R1 fechado: -10 contagens/s
+RESUMO: N assentado: 2043 (mediana de 6; +0 desde o N antes)
+
+--- avaliacao do 1o pulso (16:54) -------------------------------------------
+T18a, pulso A de 100 ms: NAO PASSOU no criterio 1. O firmware fechou o R1 por
+100 ms (tempo certo), mas o N nao mudou (2043 -> 2042 -> 2043).
+Relato do usuario: "o motor nao ta mexendo". Entre o 'ler' das 16:52 e o
+pulso, outras pessoas passaram o circuito para dentro de uma caixa; nada esta
+em curto, mas algo pode ter desconectado. Antes do pulso o usuario tambem
+religou a bateria, que estava desconectada.
+Observacao: entre o 'ler' das 16:52 (N = 2056) e o das 16:54 (N = 2043), o N
+mudou 13 contagens (~1 grau) sem pulso; a causa provavel e alguem ter mexido
+na placa durante a mudanca.
+Consequencia: a fiacao provada no T12 a T16 (rele.md 5.1) fica NAO CONFERIDA
+ate ser medida de novo. O T18 para aqui ate o diagnostico.
+
+--- diagnostico T11c: os reles obedecem depois da caixa? --------------------
+Relato do usuario antes: o fusivel "apitou" no teste de continuidade (esta
+inteiro); a olho, os fios parecem certos; a suspeita dele e mau contato no
+potenciometro. Contra essa suspeita: o N leu estavel (2042 a 2057, ruido de
+ate 6) e o firmware nao recusou nem cortou o pulso; o motor e que nao girou.
+Por que com pulsos e nao com o roteiro 'reles' (segurar 3 s): nao ha medida de
+0 V nos bornes depois da mudanca, e com 12 V segurar e proibido (giraria a
+placa por segundos). Pulso curto e permitido com ou sem 12 V.
+Criterios (definidos antes):
+ 1) 'pulso a 200': so o rele do modulo B clica (o LED dele acende);
+ 2) 'pulso b 200': os dois reles do modulo A clicam, e o do modulo B tambem;
+ 3) o firmware relata o R1 fechado por ~200 ms, parado por tempo, nos dois.
+Leitura: 1 e 2 certos = o comando esta bom e o defeito esta na potencia (12 V,
+fusivel, fios do motor). Nenhum clique = defeito no comando (jumpers ou
+alimentacao dos modulos).
+
+=== 2026-12-08 17:00:59 | t18 a 200 ms | COM12 = probe 0200000025354E45004F400E47D600212611000097969900
+nota: T11c: pulso A 200 ms (so o rele do modulo B deve clicar)
+  +0.934 s | > ver
+  +0.934 s | Lendo a cada 250 ms. Enter para parar.
+  +0.934 s | angulo = 62,0 | N= 847 ruido  4
+  +1.182 s | angulo = 67,9 | N= 927 ruido  1
+  +1.492 s | angulo = 75,3 | N=1028 ruido  2
+  +1.743 s | angulo = 84,7 | N=1157 ruido  5
+  +1.991 s | angulo = 98,9 | N=1350 ruido  4
+  +2.241 s | angulo = 107,6 | N=1470 ruido  2
+  +2.491 s | Parou de ler.
+  +2.491 s | pronto
+  +2.679 s | > pulso a 200
+  +2.679 s | Pulso A de 200 ms (Enter corta antes)...
+  +3.429 s | Pulso A: R1 fechado por 201 ms (parou por: tempo)
+  +3.429 s |   N antes 1555 | no corte 1674 (+119) | 500 ms depois 2013 (+339 sozinho)
+  +3.429 s |   -> com o sentido A, N SOBE
+  +3.429 s | pronto
+  +3.492 s | > ver
+  +3.492 s | Lendo a cada 250 ms. Enter para parar.
+  +3.492 s | angulo = 149,7 | N=2044 ruido  2
+  +3.744 s | angulo = 158,3 | N=2161 ruido  3
+  +3.996 s | angulo = 159,2 | N=2174 ruido  2
+  +4.247 s | angulo = 154,7 | N=2113 ruido  7
+  +4.496 s | angulo = 152,4 | N=2081 ruido  1
+  +4.745 s | angulo = 154,2 | N=2106 ruido  1
+  +4.995 s | Parou de ler.
+  +4.995 s | pronto
+RESUMO: N antes: 1092 (mediana de 6 leituras, de 847 a 1470)
+RESUMO: pulso A: pedido 200 ms, R1 fechado 201 ms, parou por: tempo
+RESUMO: N do firmware: antes 1555 | no corte 1674 (+119) | 500 ms depois 2013 (+339 sozinho)
+RESUMO: velocidade media com R1 fechado: +592 contagens/s
+RESUMO: N assentado: 2109 (mediana de 6; +1017 desde o N antes)
+
+=== 2026-12-08 17:01:05 | t18 b 200 ms | COM12 = probe 0200000025354E45004F400E47D600212611000097969900
+nota: T11c: pulso B 200 ms (os dois reles do modulo A e o do B devem clicar)
+  +0.943 s | > ver
+  +0.943 s | Lendo a cada 250 ms. Enter para parar.
+  +0.943 s | angulo = 130,0 | N=1775 ruido  8
+  +1.191 s | angulo = 113,8 | N=1554 ruido 10
+  +1.439 s | angulo = 109,0 | N=1489 ruido 13
+  +1.750 s | angulo = 113,5 | N=1550 ruido  3
+  +2.002 s | angulo = 110,1 | N=1504 ruido  1
+  +2.250 s | angulo = 100,6 | N=1374 ruido  1
+  +2.501 s | Parou de ler.
+  +2.501 s | pronto
+  +2.687 s | > pulso b 200
+  +2.687 s | Pulso B de 200 ms (Enter corta antes)...
+  +3.437 s | Pulso B: R1 fechado por 200 ms (parou por: tempo)
+  +3.500 s |   N antes 1387 | no corte 1463 (+76) | 500 ms depois 1852 (+389 sozinho)
+  +3.500 s |   -> com o sentido B, N SOBE
+  +3.500 s | pronto
+  +3.561 s | > ver
+  +3.561 s | Lendo a cada 250 ms. Enter para parar.
+  +3.561 s | angulo = 144,4 | N=1972 ruido  1
+  +3.811 s | angulo = 165,7 | N=2263 ruido  2
+  +4.059 s | angulo = 172,2 | N=2351 ruido  6
+  +4.309 s | angulo = 172,0 | N=2349 ruido  8
+  +4.558 s | angulo = 172,0 | N=2348 ruido  1
+  +4.807 s | angulo = 170,6 | N=2329 ruido  2
+  +5.057 s | Parou de ler.
+  +5.057 s | pronto
+RESUMO: N antes: 1527 (mediana de 6 leituras, de 1374 a 1775)
+RESUMO: pulso B: pedido 200 ms, R1 fechado 200 ms, parou por: tempo
+RESUMO: N do firmware: antes 1387 | no corte 1463 (+76) | 500 ms depois 1852 (+389 sozinho)
+RESUMO: velocidade media com R1 fechado: +380 contagens/s
+RESUMO: N assentado: 2338 (mediana de 6; +811 desde o N antes)
+
+--- avaliacao dos pulsos do T11c (17:00 e 17:01) ----------------------------
+O firmware fez a parte dele nos dois: R1 fechado 201 ms e 200 ms, por tempo.
+Os pulsos NAO podem ser avaliados pelo N: o eixo ja se movia antes de cada
+pulso e continuou depois, com o mesmo padrao nos dois sentidos.
+ - Potenciometro BOM: o ruido de cada leitura (maior - menor de 5 amostras
+   quase simultaneas) ficou entre 1 e 13 contagens, mesmo com o N variando
+   centenas entre leituras. Mau contato no cursor faria as amostras
+   discordarem em centenas ou colarem num trilho. Isso descarta a suspeita
+   de mau contato.
+ - O eixo se moveu sozinho, como um pendulo: antes do pulso A o N subiu
+   847 -> 927 -> 1028 -> 1157 -> 1350 -> 1470 (cada vez mais rapido),
+   passou do ponto e assentou oscilando: 2161 -> 2174 -> 2113 -> 2081 -> 2106.
+   Antes do pulso B: 1775 -> 1554 -> 1489 -> 1550 -> 1504 -> 1374, depois
+   subiu e assentou em ~2340. Excursao de ~1300 contagens (~85 graus, se o
+   curso for de ~270 graus).
+ - "N SOBE" nos dois sentidos, e o N seguiu mudando depois de o rele abrir:
+   o movimento nao veio do motor.
+Conclusao: a placa esta girando solta. Um motor de vidro preso ao eixo trava
+a placa (a rosca sem-fim nao deixa a placa girar por fora); entao o motor nao
+esta segurando o eixo, ou alguem moveu a placa durante o teste.
+Perguntado ao usuario: o motor esta preso mecanicamente ao eixo? alguem mexeu
+na placa? os reles clicaram? T18 e T11c ficam SEM RESULTADO ate a resposta.
+Risco anotado: com a placa solta e o potenciometro preso direto ao eixo, um
+giro alem do curso do potenciometro forca o batente dele.
+
+--- causa (relato do usuario, ~17:05) ---------------------------------------
+"o eixo da placa soltou da engrenagem do motor que tava segurando ela". A
+placa girou solta, como a leitura mostrava. A placa do tracker foi
+desconectada do USB depois disso.
+Resultado da 1a tentativa do T18: SEM RESULTADO (nao e falha do firmware nem
+do potenciometro): os pulsos do T18a e do T11c nao moveram a placa porque o
+eixo nao estava preso ao motor. O potenciometro foi aprovado de lado: leu um
+giro de ~85 graus com ruido de 1 a 13 contagens por leitura.
+Proximo, pelo usuario, sem esta ferramenta: T11c (reles com 'sem12v' e
+segurar 3 s, SO com o fusivel fora e 0 V no NO do modulo B) e T17b (motor
+solto da placa, fusivel no lugar, so 'pulso'). Depois: prender o eixo na
+engrenagem, conferir a mao que a placa nao gira por fora, e refazer o T18a.
+Achado de projeto: a placa e desequilibrada (caiu ~85 graus ao soltar), entao
+o acoplamento segura torque o tempo todo, mais o vento.
+
+--- T11c, rodado pelo usuario (~17:15) --------------------------------------
+Relato: "nenhum dos reles clicou". Os tres reles falharam juntos, entao a
+suspeita e uma causa comum aos dois modulos, nao um jumper IN isolado:
+alimentacao dos modulos (cabo USB da controladora, o fusivel dele, a saida USB
+da controladora), o GND comum entre a placa e os modulos, ou a placa sem
+receber os comandos. T11c: FALHOU. Diagnostico em andamento.
+Causa achada pelo usuario (~17:20): "o rabicho tava com mal contato" (o cabo
+USB da controladora que alimenta os dois modulos de reles). Corrigido, o
+usuario relata "funcionando agora". Falta o detalhe de quais reles clicaram
+em cada comando e se o motor girou nos dois sentidos (T17b).
+Isto provavelmente explica tambem o 1o pulso do T18a (16:54): o N estava
+parado e o motor nao girou, porque os reles nem acionaram. O eixo soltar da
+engrenagem foi um segundo defeito, independente.
+Achado de projeto: sem alimentacao nos modulos os reles soltam e o motor para
+(falha segura), mas o tracker para sem avisar; o firmware so percebe pela
+falta de progresso do angulo. O cabo precisa de fixacao dentro da caixa.
+Relato seguinte (~17:25): "os reles clicaram mas o motor nao girou em
+sentido 5, liga 5 nem tudo 5". Os reles voltaram a obedecer. Falta saber se
+o fusivel estava fora (a Parte 1 do roteiro pede fusivel fora: entao o motor
+parado e o esperado) ou dentro (segurar com 12 V e proibido, e o motor parado
+indicaria falha na potencia). 'sentido' sozinho nunca gira o motor: o R1 fica
+aberto. T17b (motor com pulsos, fusivel dentro) ainda nao rodou.
+T17b, rodado pelo usuario (~17:30): fusivel no lugar (inteiro: apita na
+continuidade), 'pulso a' e 'pulso b': o motor NAO girou. Os reles clicam
+(T11c), entao o defeito esta no caminho de potencia: bateria -> saida da
+controladora -> fusivel -> NO/COM do modulo B -> COM/NC-NO do modulo A ->
+motor -> modulo A -> negativo. No T16/T17 (2026-12-07, a noite) esse caminho
+funcionava; depois disso o circuito foi para a caixa. T17b: FALHOU.
+Proximo: medir tensao com os reles soltos (saida da controladora; NO do
+modulo B) para achar onde o + para.
+Causa achada pelo usuario (~17:35): "era um gnd da controladora solto" (o
+negativo do circuito do motor). Corrigido pelo usuario. T17b precisa rodar de
+novo.
+Licao para o relatorio: a mudanca para a caixa soltou TRES conexoes de uma
+vez (cabo USB dos modulos com mau contato, eixo solto da engrenagem e o GND
+da controladora). Os tres defeitos parecem iguais ("o motor nao gira"); so o
+teste por partes separou um do outro (reles -> potencia -> mecanica).
+Sugestao de projeto: um auto-teste na partida do tracker (pulso curto e
+volta, conferindo que o N muda) acusaria os tres com uma mensagem clara.
+
+--- encerramento do dia (~17:45) --------------------------------------------
+Relato do usuario: "o eixo da engrenagem entre o motor e a placa quebrou.
+vamos imprimir outro com outra configuracao". A peca impressa em 3D que liga
+o motor a placa quebrou; isso explica a placa solta das 17:00.
+Pelo registro de hoje, o motor nao girou nenhuma vez antes de o GND da
+controladora ser corrigido (~17:35): os reles estavam sem alimentacao ate
+~17:20 e o negativo do motor estava solto ate ~17:35. Se a peca quebrou antes
+disso, foi o peso da placa (desequilibrada: caiu ~85 graus ao soltar) ou o
+manuseio, nao o motor. Falta o usuario confirmar quando quebrou.
+Estado ao fim do dia:
+ - T11c (reles depois da caixa): PASSOU depois de corrigir o cabo USB dos
+   modulos (relato: "os reles clicaram"; sem o detalhe por rele);
+ - T17b (motor depois da caixa): SEM RESULTADO; o GND foi corrigido, mas o
+   motor nao foi testado de novo;
+ - T18: PARADO ate a peca nova.
+Amanha: T17b de novo (so pulsos, fusivel inteiro no fim), montar a peca
+nova, conferir a mao que a placa nao gira por fora, e entao o T18a.
