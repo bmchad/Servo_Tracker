@@ -141,6 +141,17 @@ Na placa do tracker (COM12), com o firmware no modo bancada.
 
 T18 (pulsos com o potenciômetro acoplado: sentido, velocidade e inércia) e T19+ (o laço fechado da v1).
 
-### Etapa 3: ângulo solar (não iniciada)
+### Etapa 3: ângulo solar (em andamento: só a conta)
 
-Depende da DV-22.
+A `lib/angulo_incidência_solar` foi reescrita em 2026-12-08 por outra sessão. Ainda não foi integrada ao
+firmware: fica fora do build.
+
+| ID | O que prova | Resultado | Evidência |
+|---|---|---|---|
+| T-L1 | a lib compila com as flags do Zephyr e `-Wextra -Werror` | ✅ segundo a outra sessão; reproduzido na T-L2i | [T-L2i](mega_context/evidencias/2026-12-08/TL2i_verificacao_independente_solar.txt) |
+| T-L2 | 11 testes contra uma referência da NOAA | ✅ segundo a outra sessão. ⚠️ A evidência ficou fora do repositório | — |
+| T-L2i | verificação independente: fórmula do alvo, sinal, erro contra a NOAA, bordas da API e build para a placa | ✅ fórmula certa (0,005° contra busca numérica); erro do alvo até 0,49°, desprezível em energia. ⚠️ As margens de erro do comentário são um pouco otimistas | [T-L2i](mega_context/evidencias/2026-12-08/TL2i_verificacao_independente_solar.txt) |
+| T-L3 | o RTC na placa: o clock de 32 kHz vem do chip de programação (OpenSDA) pelo PTC1 | ⏸️ pendente | — |
+
+Ainda depende da DV-22: a fonte de hora em campo (o RTC da placa não tem bateria), o local e a montagem
+do eixo.

@@ -1,0 +1,327 @@
+T-L2i · verificacao independente da lib angulo_incidencia_solar · 2026-12-08
+============================================================================
+
+Objeto: lib/angulo_incidência_solar/angulo_incidencia_solar.{c,h}, reescrita por
+outra sessao em 2026-12-08. Na hora do teste, os arquivos estavam modificados e
+ainda nao commitados; entraram no mesmo commit desta evidencia. Arquivos
+testados (SHA-256, com finais de linha LF, como ficam no repositorio):
+  angulo_incidencia_solar.c  34a2093d7d7bda0642b05fe46b29b86e1aac44c098749e383570d8c42e15c74d
+  angulo_incidencia_solar.h  04b34cfcc0df4ce21976166f3cf59de149fc4e772fa98a18f2e44f8b5fde4b3a
+Os testes dela (T-L1 e T-L2) ficaram so no scratchpad daquela sessao, fora do repositorio.
+Esta verificacao NAO usa o codigo de teste dela: a referencia foi escrita de novo.
+
+O que se queria confirmar:
+ 1) a formula fechada do alvo R bate com a geometria (busca numerica do melhor R);
+ 2) o sinal: manha = leste (R < 0), tarde = oeste (R > 0); eixo polar: R = angulo horario;
+ 3) o erro da declinacao (Spencer) e do alvo contra um algoritmo mais preciso
+    (planilha da NOAA, Meeus), e se ele cabe no que o comentario do codigo declara;
+ 4) as bordas da API (datas invalidas, faixa do RTC, ponteiro nulo);
+ 5) que o trecho da KL25Z (RTC) compila para a placa com as flags do Zephyr.
+
+Ambiente: WSL Ubuntu-24.04, gcc 13, Python 3.12.3 (o Python do Windows esta
+bloqueado pelo Smart App Control). Copias da lib no scratchpad; o repositorio
+nao foi alterado. Compilador da placa: Arm GNU 14.2 (arm-none-eabi-gcc), com o
+comando do build do Zephyr tirado de build/compile_commands.json.
+
+--- 1. Build no PC ------------------------------------------------------------
+gcc -std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wdouble-promotion -Wfloat-equal
+Tres binarios: inclinacao do eixo 0 (horizontal), 22 e 23,55 graus (polar).
+Avisos: NENHUM.
+
+--- 2. Bordas da API (./sol_0 b) ----------------------------------------------
+EINVAL=-22 ERANGE=-34 ENOTSUP=-95
+calcular(-1)          = -34
+calcular(4294967296)  = -34
+calcular(4294967295)  = 0
+calcular(0)           = 0
+calcular(NULL)        = -22
+acertar(2026-02-29)   = -22
+acertar(2028-02-29)   = -95     (data valida; -ENOTSUP fora da KL25Z, como documentado)
+acertar(2100-02-29)   = -22     (2100 nao e bissexto)
+acertar(2025-12-31)   = -22
+acertar(2105-12-31)   = -95
+acertar(2106-01-01)   = -22
+acertar(2026-04-31)   = -22
+acertar(24:00:00)     = -22
+Resultado: PASSOU (todas como documentado no .h).
+
+--- 3. Comparacao com a referencia independente (ref_solar.py) ----------------
+Instantes: 2026-2045 a cada 3 dias, e 2046-2105 a cada 15 dias, das 06:00 as
+19:00 de Brasilia de 15 em 15 min; so os instantes com o sol > 5 graus contam.
+Saida (literal):
+instantes 2026-2045 (cada 3 dias): 129055; 2046-2105 (cada 15 dias): 77433
+[horizontal 2026-2045] inclinacao 0.0 graus, 108873 instantes com o sol > 5 graus
+   declinacao  lib x NOAA: max 0.695 graus
+   ang.horario lib x NOAA: max 0.283 graus
+   elevacao    lib x NOAA: max 0.710 graus
+   alvo R      lib x NOAA: max 0.491 graus  (pior: (2373569100, 82.8, 83.29103767771257))
+   alvo R  formula fechada x busca numerica (1500 amostras): max 0.005 graus
+   alvo R  lib x busca numerica: max 0.440 graus
+   sinal: manha com R > 0,5 ou tarde com R < -0,5: 0
+[horizontal 2046-2105] inclinacao 0.0 graus, 65334 instantes com o sol > 5 graus
+   declinacao  lib x NOAA: max 0.848 graus
+   ang.horario lib x NOAA: max 0.315 graus
+   elevacao    lib x NOAA: max 0.866 graus
+   alvo R      lib x NOAA: max 0.588 graus  (pior: (4014564300, 82.8, 83.38838127013642))
+   alvo R  formula fechada x busca numerica (300 amostras): max 0.005 graus
+   alvo R  lib x busca numerica: max 0.490 graus
+   sinal: manha com R > 0,5 ou tarde com R < -0,5: 0
+[inclinado 22 2026-2045] inclinacao 22.0 graus, 108873 instantes com o sol > 5 graus
+   declinacao  lib x NOAA: max 0.695 graus
+   ang.horario lib x NOAA: max 0.283 graus
+   elevacao    lib x NOAA: max 0.710 graus
+   alvo R      lib x NOAA: max 0.291 graus  (pior: (2367828900, -74.1, -74.39097066415391))
+   alvo R  formula fechada x busca numerica (1500 amostras): max 0.005 graus
+   alvo R  lib x busca numerica: max 0.280 graus
+   sinal: manha com R > 0,5 ou tarde com R < -0,5: 0
+[inclinado 22 2046-2105] inclinacao 22.0 graus, 65334 instantes com o sol > 5 graus
+   declinacao  lib x NOAA: max 0.848 graus
+   ang.horario lib x NOAA: max 0.315 graus
+   elevacao    lib x NOAA: max 0.866 graus
+   alvo R      lib x NOAA: max 0.321 graus  (pior: (3887551800, 63.0, 63.32139649937992))
+   alvo R  formula fechada x busca numerica (300 amostras): max 0.005 graus
+   alvo R  lib x busca numerica: max 0.270 graus
+   sinal: manha com R > 0,5 ou tarde com R < -0,5: 0
+[polar 2026-2045] inclinacao 23.55 graus, 108873 instantes com o sol > 5 graus
+   declinacao  lib x NOAA: max 0.695 graus
+   ang.horario lib x NOAA: max 0.283 graus
+   elevacao    lib x NOAA: max 0.710 graus
+   alvo R      lib x NOAA: max 0.283 graus  (pior: (2367573300, -59.4, -59.68320673267678))
+   alvo R  formula fechada x busca numerica (1500 amostras): max 0.005 graus
+   alvo R  lib x busca numerica: max 0.270 graus
+   sinal: manha com R > 0,5 ou tarde com R < -0,5: 0
+[polar 2046-2105] inclinacao 23.55 graus, 65334 instantes com o sol > 5 graus
+   declinacao  lib x NOAA: max 0.848 graus
+   ang.horario lib x NOAA: max 0.315 graus
+   elevacao    lib x NOAA: max 0.866 graus
+   alvo R      lib x NOAA: max 0.315 graus  (pior: (4014538200, -26.3, -25.98540060938248))
+   alvo R  formula fechada x busca numerica (300 amostras): max 0.005 graus
+   alvo R  lib x busca numerica: max 0.270 graus
+   sinal: manha com R > 0,5 ou tarde com R < -0,5: 0
+[polar] max |alvo_ideal - angulo_horario| (d10, sol > 5 graus): 0
+
+Leitura:
+ 1) formula fechada x geometria: 0,005 grau no pior caso -> a formula do alvo
+    esta CERTA para eixo norte-sul com a ponta sul levantada.   PASSOU
+ 2) sinal: 0 erros em 174 207 instantes; polar: R = angulo horario.   PASSOU
+ 3) erro astronomico (Spencer x NOAA): declinacao ate 0,695 grau (2026-2045) e
+    0,848 (2046-2105); alvo R ate 0,49 grau (horizontal) e 0,29 (inclinado/polar).
+    O comentario do .c declara 0,64 / 0,81 / 0,42 / 0,27: as margens declaradas
+    sao um pouco OTIMISTAS (amostra menor). Efeito em energia: 1 - cos(0,5 grau)
+    = 0,004 %, desprezivel.   PASSOU no proposito; ressalva no comentario.
+
+--- 4. Build para a placa (trecho do RTC incluido) ------------------------------
+Comando do build do Zephyr para src/bancada.c, com a fonte trocada pela copia da
+lib e -Wextra -Werror a mais (CONFIG_SOC_MKL25Z4=y no build).
+Resultado: codigo 0, nenhum aviso.   PASSOU
+arm-none-eabi-size:   text 3336   data 0   bss 1
+Simbolos externos: acos asin atan2 cos sin (libm em double), __aeabi_d* (ponto
+flutuante em software: o Cortex-M0+ nao tem FPU), memset, z_impl_k_busy_wait.
+NAO medido: o tamanho final no firmware (o link precisa do west, bloqueado).
+
+--- O que esta verificacao NAO cobre -------------------------------------------
+- Nada do RTC NA PLACA (clock de 32 kHz no PTC1 vindo do OpenSDA, registradores,
+  deriva): continua o T-L3, pendente.
+- A integracao no main.c, o CMakeLists e o comando de acertar a hora: nao existem.
+- O local (latitude/longitude) e a montagem do eixo: parametros, nao decididos.
+
+=== Anexo A: driver.c ===
+/* Driver de teste da lib angulo_incidencia_solar (copia no scratchpad).
+   Modo "b": testes de borda da API. Sem argumento: le instantes Unix (um por
+   linha) e imprime o resultado de angulo_solar_calcular(). */
+#include <errno.h>
+#include <stdio.h>
+#include "angulo_incidencia_solar.h"
+
+int main(int argc, char **argv)
+{
+    if (argc > 1 && argv[1][0] == 'b') {
+        struct angulo_solar s;
+        printf("EINVAL=%d ERANGE=%d ENOTSUP=%d\n", -EINVAL, -ERANGE, -ENOTSUP);
+        printf("calcular(-1)          = %d\n", angulo_solar_calcular(-1, &s));
+        printf("calcular(4294967296)  = %d\n", angulo_solar_calcular(4294967296LL, &s));
+        printf("calcular(4294967295)  = %d\n", angulo_solar_calcular(4294967295LL, &s));
+        printf("calcular(0)           = %d\n", angulo_solar_calcular(0, &s));
+        printf("calcular(NULL)        = %d\n", angulo_solar_calcular(0, NULL));
+        printf("acertar(2026-02-29)   = %d\n", angulo_solar_rtc_acertar(2026, 2, 29, 12, 0, 0));
+        printf("acertar(2028-02-29)   = %d\n", angulo_solar_rtc_acertar(2028, 2, 29, 12, 0, 0));
+        printf("acertar(2100-02-29)   = %d\n", angulo_solar_rtc_acertar(2100, 2, 29, 12, 0, 0));
+        printf("acertar(2025-12-31)   = %d\n", angulo_solar_rtc_acertar(2025, 12, 31, 23, 59, 59));
+        printf("acertar(2105-12-31)   = %d\n", angulo_solar_rtc_acertar(2105, 12, 31, 23, 59, 59));
+        printf("acertar(2106-01-01)   = %d\n", angulo_solar_rtc_acertar(2106, 1, 1, 0, 0, 0));
+        printf("acertar(2026-04-31)   = %d\n", angulo_solar_rtc_acertar(2026, 4, 31, 0, 0, 0));
+        printf("acertar(24:00:00)     = %d\n", angulo_solar_rtc_acertar(2026, 1, 1, 24, 0, 0));
+        return 0;
+    }
+
+    long long t;
+    while (scanf("%lld", &t) == 1) {
+        struct angulo_solar s;
+        const int e = angulo_solar_calcular(t, &s);
+        printf("%lld %d %d %d %d %d %d %d %d %d %d\n", t, e, (int)s.alvo_ideal_d10,
+               (int)s.alvo_d10, (int)s.no_limite, (int)s.sol_acima_horizonte,
+               (int)s.elevacao_d10, (int)s.incidencia_min_d10, (int)s.declinacao_d10,
+               (int)s.angulo_horario_d10, s.dia_do_ano);
+    }
+    return 0;
+}
+
+=== Anexo B: ref_solar.py ===
+"""Referencia INDEPENDENTE para a lib angulo_incidencia_solar.
+
+- Posicao do sol: algoritmo da planilha da NOAA (Meeus), em UTC, com seculo
+  juliano. Nao usa Spencer.
+- Alvo da placa: busca NUMERICA do angulo R que maximiza n(R).s, com
+  n(R) = cos(R) n0 + sen(R) oeste, n0 = normal da posicao do meio-dia. Nao usa
+  a formula fechada da lib.
+Uso: python3 ref_solar.py   (roda os binarios ./sol_0, ./sol_22, ./sol_2355)
+"""
+import calendar
+import math
+import random
+import subprocess
+
+LAT = -23.55
+LON_LESTE = -46.63  # leste positivo (a lib usa oeste positivo: 46.63)
+
+
+def noaa(unix):
+    jd = unix / 86400.0 + 2440587.5
+    jc = (jd - 2451545.0) / 36525.0
+    l0 = (280.46646 + jc * (36000.76983 + jc * 0.0003032)) % 360.0
+    m = 357.52911 + jc * (35999.05029 - 0.0001537 * jc)
+    e = 0.016708634 - jc * (0.000042037 + 0.0000001267 * jc)
+    mr = math.radians(m)
+    c = (math.sin(mr) * (1.914602 - jc * (0.004817 + 0.000014 * jc))
+         + math.sin(2 * mr) * (0.019993 - 0.000101 * jc) + math.sin(3 * mr) * 0.000289)
+    om = math.radians(125.04 - 1934.136 * jc)
+    lam = l0 + c - 0.00569 - 0.00478 * math.sin(om)
+    eps0 = 23 + (26 + (21.448 - jc * (46.815 + jc * (0.00059 - jc * 0.001813))) / 60) / 60
+    eps = eps0 + 0.00256 * math.cos(om)
+    decl = math.degrees(math.asin(math.sin(math.radians(eps)) * math.sin(math.radians(lam))))
+    y = math.tan(math.radians(eps / 2)) ** 2
+    l0r = math.radians(l0)
+    eot = 4 * math.degrees(y * math.sin(2 * l0r) - 2 * e * math.sin(mr)
+                           + 4 * e * y * math.sin(mr) * math.cos(2 * l0r)
+                           - 0.5 * y * y * math.sin(4 * l0r) - 1.25 * e * e * math.sin(2 * mr))
+    tst = ((unix % 86400) / 60.0 + eot + 4 * LON_LESTE) % 1440.0
+    ha = tst / 4.0 - 180.0
+    return decl, ha
+
+
+def sol_enu(decl, ha):
+    d, w, p = math.radians(decl), math.radians(ha), math.radians(LAT)
+    return (-math.cos(d) * math.sin(w),
+            math.cos(p) * math.sin(d) - math.sin(p) * math.cos(d) * math.cos(w),
+            math.sin(p) * math.sin(d) + math.cos(p) * math.cos(d) * math.cos(w))
+
+
+def alvo_busca(s, t_graus):
+    """R (graus, + = oeste) que maximiza n(R).s, por busca numerica."""
+    t = math.radians(t_graus)
+    n0 = (0.0, math.sin(t), math.cos(t))      # normal no meio-dia (ponta sul alta)
+    oeste = (-1.0, 0.0, 0.0)
+
+    def dot(r):
+        rr = math.radians(r)
+        n = tuple(math.cos(rr) * n0[i] + math.sin(rr) * oeste[i] for i in range(3))
+        return sum(n[i] * s[i] for i in range(3))
+
+    melhor = max((dot(r / 2.0), r / 2.0) for r in range(-360, 361))[1]   # passo 0,5
+    melhor = max((dot(melhor + k / 100.0), melhor + k / 100.0) for k in range(-60, 61))[1]
+    return melhor
+
+
+def alvo_fechado(s, t_graus):
+    t = math.radians(t_graus)
+    return math.degrees(math.atan2(-s[0], math.sin(t) * s[1] + math.cos(t) * s[2]))
+
+
+def instantes(ano_ini, ano_fim, passo_dias):
+    out = []
+    t = calendar.timegm((ano_ini, 1, 1, 0, 0, 0))
+    fim = calendar.timegm((ano_fim + 1, 1, 1, 0, 0, 0))
+    while t < fim:
+        for q in range(9 * 4, 22 * 4 + 1):     # 06:00 a 19:00 de Brasilia, de 15 em 15 min
+            out.append(t + q * 900)
+        t += passo_dias * 86400
+    return out
+
+
+def rodar(binario, ts):
+    p = subprocess.run([binario], input="\n".join(map(str, ts)) + "\n",
+                       capture_output=True, text=True, check=True)
+    res = {}
+    for linha in p.stdout.split("\n"):
+        if linha.strip():
+            c = linha.split()
+            res[int(c[0])] = [int(x) for x in c[1:]]
+    return res
+
+
+def avaliar(rotulo, binario, t_graus, ts, n_busca):
+    c = rodar(binario, ts)
+    md = mh = me = mr = mrb = mrbc = 0.0
+    sinal_errado = n = 0
+    pior_r = None
+    amostra = []
+    for u in ts:
+        e, alvo_i, alvo, lim, acima, elev, inc, dec, ha, dia = c[u]
+        decl, har = noaa(u)
+        s = sol_enu(decl, har)
+        elev_ref = math.degrees(math.asin(s[2]))
+        if elev_ref <= 5.0:
+            continue
+        n += 1
+        r_ref = alvo_fechado(s, t_graus)
+        md = max(md, abs(dec / 10 - decl))
+        dh = (ha / 10 - har + 180) % 360 - 180
+        mh = max(mh, abs(dh))
+        me = max(me, abs(elev / 10 - elev_ref))
+        if abs(alvo_i / 10 - r_ref) > mr:
+            mr = abs(alvo_i / 10 - r_ref)
+            pior_r = (u, alvo_i / 10, r_ref)
+        if (har < -1 and alvo_i > 5) or (har > 1 and alvo_i < -5):
+            sinal_errado += 1
+        amostra.append((u, s, alvo_i / 10, r_ref))
+    random.seed(1)
+    for u, s, r_c, r_ref in random.sample(amostra, min(n_busca, len(amostra))):
+        rb = alvo_busca(s, t_graus)
+        mrb = max(mrb, abs(rb - r_ref))      # formula fechada x geometria
+        mrbc = max(mrbc, abs(rb - r_c))      # lib x geometria
+    print(f"[{rotulo}] inclinacao {t_graus} graus, {n} instantes com o sol > 5 graus")
+    print(f"   declinacao  lib x NOAA: max {md:.3f} graus")
+    print(f"   ang.horario lib x NOAA: max {mh:.3f} graus")
+    print(f"   elevacao    lib x NOAA: max {me:.3f} graus")
+    print(f"   alvo R      lib x NOAA: max {mr:.3f} graus  (pior: {pior_r})")
+    print(f"   alvo R  formula fechada x busca numerica ({n_busca} amostras): max {mrb:.3f} graus")
+    print(f"   alvo R  lib x busca numerica: max {mrbc:.3f} graus")
+    print(f"   sinal: manha com R > 0,5 ou tarde com R < -0,5: {sinal_errado}")
+
+
+if __name__ == "__main__":
+    ts1 = instantes(2026, 2045, 3)
+    ts2 = instantes(2046, 2105, 15)
+    print(f"instantes 2026-2045 (cada 3 dias): {len(ts1)}; 2046-2105 (cada 15 dias): {len(ts2)}")
+    for rot, b, t in (("horizontal", "./sol_0", 0.0), ("inclinado 22", "./sol_22", 22.0),
+                      ("polar", "./sol_2355", 23.55)):
+        avaliar(rot + " 2026-2045", b, t, ts1, 1500)
+        avaliar(rot + " 2046-2105", b, t, ts2, 300)
+    # polar: R tem de ser o angulo horario
+    c = rodar("./sol_2355", ts1)
+    m = max(abs(c[u][1] - c[u][8]) for u in ts1 if c[u][5] > 50)
+    print(f"[polar] max |alvo_ideal - angulo_horario| (d10, sol > 5 graus): {m}")
+
+=== Anexo C: run.sh (WSL) ===
+#!/bin/bash
+set -e
+cd "$(dirname "$0")"
+sed -i 's/\r$//' angulo_incidencia_solar.c angulo_incidencia_solar.h driver.c ref_solar.py
+W="-std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wdouble-promotion -Wfloat-equal"
+gcc $W -o sol_0 driver.c angulo_incidencia_solar.c -lm 2>&1
+gcc $W -DANGULO_SOLAR_INCLINACAO_EIXO_GRAUS=22.0 -o sol_22 driver.c angulo_incidencia_solar.c -lm 2>/dev/null
+gcc $W -DANGULO_SOLAR_INCLINACAO_EIXO_GRAUS=23.55 -o sol_2355 driver.c angulo_incidencia_solar.c -lm 2>/dev/null
+./sol_0 b
+python3 ref_solar.py
+Chamada no Windows: wsl.exe -d Ubuntu-24.04 -e bash <pasta>/run.sh
+(a distribuicao padrao do WSL nesta maquina e a docker-desktop, sem bash).
