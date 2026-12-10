@@ -19,9 +19,11 @@ O repositório passou por duas fases, e cada uma tem a sua pasta de documentaç�
   O [context/CLAUDE.md](../context/CLAUDE.md) repete este aviso para quem abre um arquivo de lá.
 - **Fato novo do projeto real vai para `mega_context/`, nunca para `context/`**, que não é mais
   atualizado.
-- **O código também mudou de dono:** `src/main.c`, `src/bancada.c`, `lib/motor_rele`, `lib/potenciometro`
-  e `lib/pisca_led` são do projeto real. As outras pastas de `lib/` são legado do protótipo e não entram
-  no build, porque o `CMakeLists.txt` lista as bibliotecas uma a uma (duvidas.md, DV-21).
+- **O código também mudou de dono:** `src/` (o aplicativo: modos bancada e tracker, main.md seções 12 e
+  13) e as bibliotecas `lib/motor_rele`, `lib/potenciometro`, `lib/pisca_led`, `lib/angulo_solar`,
+  `lib/controle`, `lib/relogio` e `lib/terminal` são do projeto real. As outras pastas de `lib/` são
+  legado do protótipo e não entram no build, porque o `CMakeLists.txt` lista as bibliotecas uma a uma
+  (duvidas.md, DV-21).
 
 ## Como ler esta pasta
 

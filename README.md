@@ -149,6 +149,11 @@ ponta.
 | T18 (1ª tentativa) | pulsos com a placa acoplada: sentido, velocidade e embalo | ⏸️ sem resultado. A peça impressa que liga o motor à placa **quebrou**, e a placa girou solta como um pêndulo (~85°). ✅ De quebra, o potenciômetro leu esse giro com ruído de 1 a 13 contagens por leitura: o mau contato está descartado | [T18](mega_context/evidencias/2026-12-08/T18_placa_acoplada.txt) |
 | T11c | os relés obedecem depois que o circuito foi para a caixa | ✅ depois de corrigir o mau contato do cabo USB que alimenta os módulos (relato do usuário) | [T18](mega_context/evidencias/2026-12-08/T18_placa_acoplada.txt) |
 | T17b | o motor gira depois da caixa | ⏸️ o GND da controladora estava solto. Foi corrigido, mas o motor ainda não foi testado de novo | [T18](mega_context/evidencias/2026-12-08/T18_placa_acoplada.txt) |
+| T-C2 | no PC: o comando `gira a\|b <graus>` do modo bancada leva a placa até ±5° do ângulo e corrige sozinho se passar (`lib/controle/gira.c`) | ✅ 7 verificações no modelo de placa: com embalo pequeno, entra na faixa num movimento; com embalo de 7°, corrige e entra; com 12°, desiste depois de 4 movimentos; sentido errado e motor parado param | [T18g](mega_context/evidencias/2026-12-09/T18g_gira_angulo.txt) |
+| T18g | na placa: o `gira` com a placa acoplada. O ângulo é estimado: zero na horizontal (±10°) e escala de um potenciômetro de 270° | ✅ **zero:** N = 2318 na horizontal, ~18° fora da metade da escala; virou o zero. ✅ **gravado e conferido:** flash = binário, relés soltos no boot, recibo azul, `ver`/`ajuda`/`estado` ok. ✅ **primeiro `gira a 10`:** o ângulo bateu com o inclinômetro, mas a placa virou para o **leste**. O sinal foi invertido (+ = oeste), e o sentido B passou a ser o que vira para o oeste. ✅ **gravado com o comando `tracker` e o motor liberado** (flash = binário). ⏸️ falta a saída do monitor com a velocidade e o embalo | [T18g](mega_context/evidencias/2026-12-09/T18g_gira_angulo.txt), [boot](mega_context/evidencias/2026-12-09/T18g_boot/resumo_boot.txt) |
+| T18g, incidente | o motor para quando o firmware manda | ⛔ **em aberto.** Em 2026-12-09, depois de "parou em 75,2 (26,5 grau/s)", o motor continuou girando (relato do usuário). A revisão do código mostra que o firmware mandou desligar; a causa (embalo, correção, relé colado ou placa caindo) depende das respostas do usuário. Em 2026-12-10, com a placa reta, o zero deu **1884** (na véspera, 2318): ~29° de diferença, e o potenciômetro pode ter escorregado no eixo. Zero novo no código, ainda não gravado | [T18g](mega_context/evidencias/2026-12-09/T18g_gira_angulo.txt) |
+| T-C3 | no PC: a vigia da placa com o motor desligado. Relé colado ou placa caindo viram falha "TIRE O FUSÍVEL", e nada parte antes de a placa assentar | ✅ 4 verificações: relé colado detectado 1,16 s depois da parada; perto do limite, falha a 95,2°; embalo normal e 2° de vento não disparam; o `gira` com relé colado não corrige. A 1ª execução falhou por 10⁻⁷ de arredondamento do modelo, e a comparação foi corrigida, não o critério | [T-C3](mega_context/evidencias/2026-12-10/T-C3_vigia_motor_desligado.txt) |
+| — | gravação de 2026-12-10: zero 1884 (a equipe mecânica reposicionou o potenciômetro) e a vigia | ✅ flash = binário, relés soltos no boot, recibo azul; a placa reta lê +0,7°. ⏸️ falta o `gira b 10` (tem de ir para o oeste) e provar a vigia na placa | [boot](mega_context/evidencias/2026-12-10/boot_vigia/resumo_boot.txt) |
 
 **Lição:** a mudança para a caixa soltou três conexões de uma vez: o cabo USB dos módulos, a peça do eixo e
 o GND da controladora. As três davam o mesmo sintoma, "o motor não gira", e só o teste por partes (relés,
@@ -156,17 +161,43 @@ depois potência, depois mecânica) separou uma da outra.
 
 Próximo: T17b de novo, a peça nova, depois o T18 e o T19+ (o laço fechado).
 
-### Etapa 3: ângulo solar (em andamento: só a conta)
+### Etapa 3: ângulo solar e modo tracker (em andamento: compilado e testado no PC, falta a placa)
 
-A `lib/angulo_incidência_solar` foi reescrita em 2026-12-08 por outra sessão. Ainda não foi integrada ao
-firmware: fica fora do build.
+A `lib/angulo_solar` foi reescrita em 2026-12-08 por outra sessão. Ela se chamava `lib/angulo_incidência_solar`
+e foi renomeada com o OK do usuário, ao entrar no build do **modo tracker** (`MODO_BANCADA = 0`,
+`src/tracker.c`, [main.md](mega_context/main.md) seção 13). O modo tracker:
+- pede pela serial dia, mês, ano, hora, minuto e segundo de Brasília, e uma confirmação. Dali em diante,
+  conta o tempo sozinho. Sem bateria: reset ou falta de energia apagam a hora, e ele volta pedindo;
+- a cada segundo calcula o ângulo ideal e leva a placa até ele, limitado a ±85°. O usuário pediu ±90°, e
+  os 5° de folga são para o embalo do motor. À noite, a placa estaciona na horizontal;
+- usa o laço fechado da v1, agora em `lib/controle/controle.c`, com as mesmas proteções e mais uma: passar de ±90°
+  girando para fora é falha. O motor só parte com erro acima de 3°, o que dá ~60 manobras por dia;
+- pausa com qualquer tecla enquanto o motor gira. Os comandos são `ajuda`, `estado`, `auto`, `para`,
+  `vai <graus>`, `simula hh:mm [x]` (dia simulado, acelerado) e `hora`;
+- sem a calibração medida (T18c), fica com o motor travado e só mostra a hora, o sol e o potenciômetro.
+
+Do modo bancada, o comando `tracker` passa para o modo tracker sem regravar. Só vai, não volta: o reset
+retorna ao modo bancada.
+
+Para compilar o modo tracker sem editar o `main.c`:
+`python -m west build -b frdm_kl25z -d build_tracker --cmake-opt=-DEXTRA_CFLAGS=-DMODO_BANCADA=0`.
+Os testes no PC rodam com `bash tests/host/rodar.sh`, no WSL.
+
+⚠️ A leitura da serial saiu do `src/bancada.c` para o `lib/terminal/terminal.c` e o `lib/terminal/texto.c`. Na próxima gravação
+do modo bancada, repetir o `ajuda`, o `estado` e o `ver`.
 
 | ID | O que prova | Resultado | Evidência |
 |---|---|---|---|
 | T-L1 | a lib compila com as flags do Zephyr e `-Wextra -Werror` | ✅ segundo a outra sessão; reproduzido na T-L2i | [T-L2i](mega_context/evidencias/2026-12-08/TL2i_verificacao_independente_solar.txt) |
 | T-L2 | 11 testes contra uma referência da NOAA | ✅ segundo a outra sessão. ⚠️ A evidência ficou fora do repositório | — |
 | T-L2i | verificação independente: fórmula do alvo, sinal, erro contra a NOAA, bordas da API e build para a placa | ✅ fórmula certa (0,005° contra busca numérica); erro do alvo até 0,49°, desprezível em energia. ⚠️ As margens de erro do comentário são um pouco otimistas | [T-L2i](mega_context/evidencias/2026-12-08/TL2i_verificacao_independente_solar.txt) |
-| T-L3 | o RTC na placa: o clock de 32 kHz vem do chip de programação (OpenSDA) pelo PTC1 | ⏸️ pendente | — |
+| T-L3 | o RTC na placa: o clock de 32 kHz vem do chip de programação (OpenSDA) pelo PTC1 | ⏸️ pendente. O modo tracker não usa o RTC: o relógio é por software | — |
+| T-H1 | o relógio (data → segundos → data) e a leitura de números, no PC | ✅ 2009 datas iguais ao `datetime` do Python, com diferença de 0 s; 38 outras verificações | [T-H1, T-C1, T-B1](mega_context/evidencias/2026-12-08/T-H1_T-C1_T-B1_modo_tracker.txt) |
+| T-C1 | as decisões do laço fechado, com um modelo de placa | ✅ 22 verificações: para a até 1,8° do alvo, sem oscilar; as quatro proteções disparam onde devem; nunca inverte o motor direto | [T-H1, T-C1, T-B1](mega_context/evidencias/2026-12-08/T-H1_T-C1_T-B1_modo_tracker.txt) |
+| T-B1 | os dois modos compilam para a placa | ✅ sem aviso do compilador, nem com `-Wextra -Werror`. O tracker ocupa 47,5 KB de flash e 6,5 KB de RAM. O aviso "RWX" do linker já existia antes | [T-H1, T-C1, T-B1](mega_context/evidencias/2026-12-08/T-H1_T-C1_T-B1_modo_tracker.txt) |
+| T-R1 | organização (2026-12-10): `controle` e `gira` viram `lib/controle`, o `relogio` vira `lib/relogio`, e `terminal` e `texto` viram `lib/terminal`. Em `src/` fica só o aplicativo (`main`, `bancada`, `tracker` e `falha`) | ✅ os dois firmwares saem **idênticos byte a byte** aos de antes; os 71 testes no PC passam compilando de `lib/`; `-Wextra -Werror` ok; nenhum caminho antigo no código | [T-R1](mega_context/evidencias/2026-12-10/T-R1_bibliotecas.txt) |
+| T-TR1 | na placa: o tracker pede a hora e mostra o sol e o potenciômetro, com o motor travado | ⏸️ pendente: a placa está desconectada | — |
+| T19, T19b, T20, T21 | na placa, depois do T18c: o `vai`, a falha provocada (fusível fora), o dia simulado e o tempo real | ⏸️ pendente | — |
 
-Ainda depende da DV-22: a fonte de hora em campo (o RTC da placa não tem bateria), o local e a montagem
-do eixo.
+A fonte de hora em campo continua aberta (DV-22): o relógio por software perde a hora sem energia. Também
+falta confirmar se a bússola do celular mostrava o norte verdadeiro, o que importa no T21.

@@ -31,7 +31,7 @@ typedef enum {
    Uma linha so para editar, e a placa inteira muda de cor: e o que mantem o
    ritual barato o bastante para ser usado em vez de ignorado.
    Ver context/02-software_specs/06-bringup-e-testes.md. */
-#define COR_DESTA_GRAVACAO  LED_VERDE
+#define COR_DESTA_GRAVACAO  LED_AZUL
 
 /* Acende a cor e SEGURA - nao pisca, nao bloqueia, nao imprime.
 

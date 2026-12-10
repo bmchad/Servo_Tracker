@@ -1,0 +1,21 @@
+   +0.030 s | *** Booting Zephyr OS build v4.5.0 ***
+   +0.030 s | 
+   +0.030 s | === TRACKER: EIXO VERTICAL POR POTENCIOMETRO E RELES (v1) ===
+   +2.049 s | 
+   +2.049 s | MODO BANCADA (MODO_BANCADA = 1 em main.c): o motor so liga por comando.
+   +2.049 s | O angulo e ESTIMADO (main.c): zero na horizontal e potenciometro de ~270
+   +2.049 s | graus; erro de ate ~10 graus. + = N subindo.
+   +2.049 s | Comandos (digite e aperte Enter; Enter durante um comando solta tudo):
+   +2.049 s |   ajuda          esta lista
+   +2.093 s |   estado         R1 e uma leitura do potenciometro
+   +2.093 s |   ver            N e angulo a cada 250 ms, ate um Enter
+   +2.093 s |   pulso a [ms]   motor no sentido A (SENTIDO solto), 50 a 1000 ms, padrao 200
+   +2.093 s |   pulso b [ms]   motor no sentido B (SENTIDO acionado)
+   +2.093 s |   gira a|b <graus>  leva a placa ate +-5 graus do angulo (-85 a +85),
+   +2.093 s |                  comecando no sentido dado; corrige sozinho se passar
+   +2.093 s |   sem12v         libera os comandos de segurar, ate o reset
+   +2.093 s |   liga [s]       segura so o R1 (LIGA), 1 a 30 s, padrao 5
+   +2.143 s |   sentido [s]    segura so R2 e R3 (SENTIDO), com R1 aberto
+   +2.143 s |   tudo [s]       segura SENTIDO e R1 (motor no sentido B)
+   +2.143 s | !!! Segurar e so para o multimetro, SEM 12 V nos bornes.
+   +2.143 s | pronto

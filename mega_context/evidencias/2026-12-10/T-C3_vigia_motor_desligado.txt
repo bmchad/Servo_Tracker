@@ -1,0 +1,170 @@
+T-C3 · vigia da placa com o motor desligado · 2026-12-10
+=======================================================
+
+Origem: o incidente de 2026-12-09 (evidencias/2026-12-09/T18g_gira_angulo.txt):
+o firmware imprimiu "parou em 75,2" depois de desligar o motor, e o usuario
+relatou que "ele continuou girando". A causa ainda nao foi identificada (embalo,
+correcao automatica, rele colado ou placa caindo). A revisao do codigo achou
+tres lacunas:
+ 1) com o motor desligado, ninguem vigia a placa: um movimento sem comando vira
+    "embalo" e depois uma correcao, em vez de um alarme;
+ 2) o limite de +-90 graus so e conferido com o motor ligado;
+ 3) a correcao do gira parte depois de 1 s, mesmo que a placa ainda nao tenha
+    parado.
+Contexto de 2026-12-10: a equipe mecanica reposicionou o potenciometro (isso
+explica o zero de 1884, contra 2318 em 2026-12-09). O usuario autorizou a
+gravacao ("pode gravar").
+
+Correcao (decidida antes do codigo):
+ - src/controle.c, com o motor parado:
+   * depois de cada parada, a placa tem ASSENTAR_MS (1 s) para assentar. Nesse
+     tempo o embalo e normal, mas passar de +-90 + 5 graus e FALHA;
+   * assentada, a posicao vira a referencia. Andar mais que 3 graus dela com o
+     motor desligado e FALHA ("TIRE O FUSIVEL");
+   * nada parte antes de a placa assentar;
+   * no boot nao ha "parada": a referencia e a primeira leitura, sem a checagem
+     de limite. Assim uma placa ligada fora de +-90 pode ser trazida de volta.
+ - src/gira.c: o gira so termina (DENTRO) e so corrige com a placa assentada.
+ - src/bancada.c: uma FALHA de "motor DESLIGADO" no gira TRAVA o firmware
+   (vermelho, mensagem repetida). Depois de um pulso, uma segunda leitura 1 s
+   apos o corte: se a placa ainda andou mais de 20 contagens (~1,3 grau), trava.
+ - src/tracker.c: na PAUSA, a vigia continua.
+
+T-C3 · no PC (modelo de placa: 20 graus/s, embalo de 1,5 grau). Criterios:
+ 1) rele colado (a placa continua a 20 graus/s depois de desligar): FALHA de
+    "motor DESLIGADO" em no maximo 1,2 s depois da parada;
+ 2) rele colado perto do limite (parada em +85): FALHA antes de a placa passar
+    de 95,2 graus;
+ 3) embalo normal de 1,5 grau e deriva de 2 graus (vento, folga) com a placa
+    parada: NENHUM alarme;
+ 4) gira com rele colado: termina em FALHA (nunca DENTRO, nunca corrige);
+ 5) T-H1, T-C1 e T-C2 continuam passando.
+Na placa (depois de gravar): o boot (T05 a T08) e o 'gira b 10', que tem de
+ir para o OESTE (+10) e conferir no inclinometro.
+
+Resultados (anexados depois de rodar)
+-------------------------------------
+
+1a execucao (2026-12-10): T-H1, T-C1, T-C2 passaram; T-C3 3 de 4. O caso 2
+FALHOU: a FALHA de limite veio com a placa em +95,200000 graus, exatamente o
+pior caso (95,0 + um passo de 0,2 grau entre leituras), mas o teste comparava
+"<= 952,0" com um valor do modelo que soma 0,2 em double e fica 1e-7 acima. A
+logica fez o desenhado (alarme na primeira leitura acima de 95,0). Corrigida a
+COMPARACAO do teste (folga de 1e-6); o criterio (95,2 graus) nao mudou.
+Tambem ajustado ANTES da 1a execucao: o teste 2 do T-C1 chamava a decisao so
+em 5,999 s e 5,000 s; com a vigia, a decisao precisa ser chamada ao longo da
+espera, como o laco real faz (a cada 100 ms no teste).
+=== 2a execucao: saida literal de tests/host/rodar.sh (2026-12-10 13:27, WSL) ===
+gcc:    gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+python: Python 3.12.3
+flags:  -std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wdouble-promotion -Wfloat-equal -Werror
+build:  ok, nenhum aviso (-Werror)
+
+=== T-H1 (1 a 3): relogio contra o datetime do Python
+ok     1: 2009 datas validas (9 bordas + 2000 aleatorias): segundos unix iguais ao datetime em 2009; maior diferenca 0 s
+ok     2: ida e volta (data -> unix -> data) igual em 2009 de 2009
+ok     3: 14 datas invalidas, 0 aceitas por engano; validas recusadas: 0 (inclui 29/02/2028 e 31/12/2105 23:59:59)
+
+=== T-H1 (4): relogio ao longo do tempo
+ok     fator 1, 0 depois do acerto: le t+0 s (esperado t+0 s)
+ok     fator 1, 999 ms depois do acerto: le t+0 s (esperado t+0 s)
+ok     fator 1, 1 s depois do acerto: le t+1 s (esperado t+1 s)
+ok     fator 1, 1 h depois do acerto: le t+3600 s (esperado t+3600 s)
+ok     fator 1, 30 dias depois do acerto: le t+2592000 s (esperado t+2592000 s)
+ok     fator 1, 1 s ANTES do acerto: le o proprio acerto
+ok     fator 60, 0 depois do acerto: le t+0 s (esperado t+0 s)
+ok     fator 60, 999 ms depois do acerto: le t+59 s (esperado t+59 s)
+ok     fator 60, 1 s depois do acerto: le t+60 s (esperado t+60 s)
+ok     fator 60, 1 h depois do acerto: le t+216000 s (esperado t+216000 s)
+ok     fator 60, 30 dias depois do acerto: le t+155520000 s (esperado t+155520000 s)
+ok     fator 60, 1 s ANTES do acerto: le o proprio acerto
+ok     fator 0 vira 1, e o relogio fica acertado
+-> 13 de 13 passaram
+
+=== T-H1 (5): leitura de numeros e de comandos
+ok     sem sinal: "8" -> 8
+ok     sem sinal: "08" -> 8
+ok     sem sinal: "" -> o padrao (200), como no modo bancada
+ok     sem sinal: "8a" recusado
+ok     sem sinal: "-1" recusado
+ok     sem sinal: "1234567" recusado (7 digitos)
+ok     sem sinal: "999999" -> 999999
+ok     com sinal: "-30" -> -30
+ok     com sinal: "+45" -> 45
+ok     com sinal: "0" -> 0
+ok     com sinal: "" recusado
+ok     com sinal: "--3" recusado
+ok     com sinal: "3-" recusado
+ok     com sinal: "+" recusado
+ok     hh:mm: "06:00" -> 6 h 0 min
+ok     hh:mm: "6:05" -> 6 h 5 min
+ok     hh:mm: "23:59" -> 23 h 59 min
+ok     hh:mm: "24:00" recusado
+ok     hh:mm: "12:60" recusado
+ok     hh:mm: "1200" recusado
+ok     hh:mm: ":30" recusado
+ok     hh:mm: "12:" recusado
+ok     hh:mm: "123:00" recusado
+ok     comando "  Pulso A  200  " -> "pulso" "a" "200"
+ok     comando "ver" -> "ver" e argumento vazio
+-> 25 de 25 passaram
+
+=== T-C1: decisoes do laco fechado
+ok     1: parado, erro de +3,0 graus (o limiar): nao liga
+ok     1: erro de +3,1 graus: liga para AUMENTAR
+ok     1: erro de -3,0 graus: nao liga
+ok     1: erro de -3,1 graus: liga para DIMINUIR
+ok     2: ate 4,999 s depois de parar: ainda espera
+ok     2: 5,000 s depois de parar: liga
+ok     3: girando, falta 0,1 grau: continua
+ok     3: chegou ao alvo: desliga
+ok     3: antecipacao de 1 grau, falta 1,1: continua
+ok     3: antecipacao de 1 grau, falta 1,0: desliga
+ok     4: alvo +30.0 graus: 1 movimento(s) em 20 s, parou em +31.7, erro 1.7 grau (maximo 2,0)
+ok     4: alvo -30.0 graus: 1 movimento(s) em 20 s, parou em -31.6, erro 1.6 grau (maximo 2,0)
+ok     4: alvo +85.0 graus: 1 movimento(s) em 20 s, parou em +86.9, erro 1.9 grau (maximo 2,0)
+ok     4: alvo +0.0 graus: 1 movimento(s) em 20 s, parou em -1.6, erro 1.6 grau (maximo 2,0)
+ok     5: motor invertido: FALHA de sentido depois de andar 1.2 grau ao contrario (maximo 1,2)
+ok     5: motor parado: FALHA de progresso 1000 ms depois de ligar (janela de 1000 ms)
+ok     5: placa lenta (0,7 grau/s), alvo longe: FALHA de tempo 30010 ms depois de ligar (maximo 30000)
+ok     5: alvo alem do limite, girando para fora: FALHA de limite com a placa em +90.2 graus
+ok     5: placa em +95 graus, alvo 0: volta para dentro sem FALHA e para em -1.5 graus
+ok     6: alvo +30: liga para aumentar
+ok     6: alvo vira -30 com a placa em +10.2 girando: a primeira acao e DESLIGAR
+ok     6: religa para DIMINUIR 5050 ms depois de parar (minimo 5000)
+-> 22 de 22 passaram
+
+=== T-C2: o comando gira (faixa de +-5 e correcao)
+ok     1: placa em +28,0, alvo +30: DENTRO sem mover (0 movimentos)
+ok     2: embalo 1,5 grau, 0 -> +30.0: DENTRO com 1 movimento(s), parou em +31.5 (erro 1.5, faixa 5,0)
+ok     2: embalo 1,5 grau, 0 -> -45.0: DENTRO com 1 movimento(s), parou em -46.5 (erro 1.5, faixa 5,0)
+ok     3: embalo 7 graus, 0 -> +30: DENTRO com 2 movimentos (corrigiu), parou em +27.2 (erro 2.8)
+ok     4: embalo 12 graus: DESISTIU depois de 4 movimentos, motor desligado, placa em +22.0
+ok     5: sentido errado: FALHA de sentido depois de 3.2 grau ao contrario (maximo 3,2)
+ok     5: motor parado: FALHA de progresso 1000 ms depois de ligar (janela 1000)
+-> 7 de 7 passaram
+
+=== T-C3: vigia da placa com o motor desligado
+ok     1: rele colado: FALHA de motor DESLIGADO 1160 ms depois da parada (maximo 1200), placa em +53.2
+ok     2: rele colado parando em +85: FALHA de limite com a placa em +95.200 (maximo 95,2)
+ok     3: embalo de 1,5 grau e vento de 2 graus com a placa parada: nenhum alarme (placa em +28.6)
+ok     4: gira com rele colado: FALHA (motor DESLIGADO), 1 movimento: nao corrigiu
+-> 4 de 4 passaram
+
+RESULTADO: TODOS PASSARAM
+(codigo de saida: 0)
+
+=== build e gravacao (2026-12-10) ===========================================
+main.c: N_HORIZONTAL = 1884, DERIVA_MAX_D10 = 30, FOLGA_EMBALO_D10 = 50,
+ASSENTAR_MS = 1000, ESTAVEL_MS = 300; recibo AZUL. Modo bancada: 55052 B de
+flash; modo tracker (build_tracker): 47944 B. Nenhum aviso novo do compilador;
+-Wextra -Werror em cada arquivo de src/: ok.
+zephyr.bin SHA-256 43302bebb8568a01041a220d60f5018598539b5d80874870721b9ebcee649af2.
+Gravado com west flash --no-rebuild --probe <serial do tracker> (OK do
+usuario: "pode gravar"). Boot conferido (pasta boot_vigia):
+  T05 PASSOU (flash = zephyr.bin), T06 PASSOU (MODO BANCADA, "pronto", sem
+  FALHA), T07 PASSOU (reles soltos nas 800 amostras), T08 PASSOU (azul 2,0 s).
+'ver' com a placa reta depois de gravar: ver T18g_gira_angulo.txt (o angulo
+deve dar ~0 com o zero 1884).
+Pendente na placa: o primeiro 'gira b 10' (tem de ir para o OESTE) e a prova
+da vigia na placa (o T-C3 so foi provado no PC).

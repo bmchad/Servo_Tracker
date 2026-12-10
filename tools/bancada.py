@@ -15,9 +15,10 @@ Subcomandos
            T09 potenciometro. Tem a mesma trava do 'estado': nao reseta com
            rele acionado sem --forcar. O reset para a CPU no vetor de reset
            antes de solta-la, entao a janela do boot tambem e amostrada.
-           Aceita os dois modos do firmware: calibracao e bancada
-           (MODO_BANCADA, src/bancada.c). No modo bancada o T09 fica para o
-           'estado --enviar ver'.
+           Aceita os modos do firmware: bancada (MODO_BANCADA = 1,
+           src/bancada.c) e tracker (MODO_BANCADA = 0, src/tracker.c), e o
+           antigo modo calibracao. Nos dois primeiros o T09 fica para o
+           'estado --enviar ver' do modo bancada.
 
   reles    T11a: manda pela serial o roteiro dos comandos de SEGURAR (liga,
            sentido, tudo, a recusa antes do sem12v e o Enter que solta) e
@@ -731,6 +732,81 @@ def cmd_t18(args):
             print(r)
 
 
+# ----------------------------------------------------------------------- gira
+# T18g: o comando 'gira a|b <graus>' do modo bancada (src/bancada.c), com a
+# serial registrada. As mesmas travas do t18: numero de serie do USB, N longe
+# dos trilhos antes de partir e --alguem-olhando. O firmware decide e protege
+# (lib/controle/gira.c); aqui so se manda o comando e se registra a resposta.
+GIRA_TIMEOUT_S = 4 * (20.0 + 1.5) + 10.0     # 4 movimentos de ate 20 s, mais as esperas
+
+
+def cmd_gira(args):
+    if not args.alguem_olhando:
+        sys.exit("Recusado: o gira LIGA O MOTOR com a placa solar presa. So com alguem "
+                 "olhando a placa e com a mao no fusivel; diga isso com --alguem-olhando.")
+    if not args.uid:
+        sys.exit("Recusado: passe --uid com o numero de serie da placa do tracker.")
+    porta_ok, porta_txt = porta_e_do_uid(args.porta, args.uid)
+    if not porta_ok:
+        sys.exit(f"Recusado: {porta_txt}.")
+    if not -85 <= args.graus <= 85:
+        sys.exit("Recusado: use de -85 a +85 graus.")
+
+    saida = Path(args.saida)
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    quando = time.strftime("%Y-%m-%d %H:%M:%S")
+    resumo = []
+    mandou = terminou = False
+    ser = LeitorSerial(args.porta)
+    ser.iniciar()
+    t0 = time.perf_counter()
+    try:
+        time.sleep(0.5)
+        ser.enviar("")                  # limpa uma linha pela metade no firmware
+        time.sleep(0.4)
+        ns, _ = ler_ns(ser)
+        if not ns:
+            resumo.append("RECUSADO: o 'ver' nao devolveu leitura (firmware no modo bancada?)")
+            return 2
+        n_antes = int(statistics.median(ns))
+        resumo.append(f"N antes: {n_antes} (mediana de {len(ns)} leituras)")
+        if n_antes < T18_MARGEM_PADRAO or n_antes > N_MAX - T18_MARGEM_PADRAO:
+            resumo.append(f"RECUSADO: N = {n_antes} esta a menos de {T18_MARGEM_PADRAO} "
+                          "contagens de um trilho.")
+            return 2
+
+        ini = len(ser.linhas)
+        ser.enviar(f"gira {args.sentido} {args.graus}")
+        mandou = True
+        fim = esperar(ser, ini, ("Gira: ", "invalido", "Use: gira", "recusado", "FALHA"),
+                      GIRA_TIMEOUT_S)
+        terminou = fim is not None
+        textos = [s for (_, s) in ser.linhas[ini:]]
+        resumo += [s.strip() for s in textos
+                   if s.startswith("Gira") or "movimento" in s or "parou em" in s
+                   or "embalo:" in s or "->" in s]
+        if fim is None:
+            resumo.append("SEM A LINHA FINAL DO FIRMWARE no tempo: Enter mandado")
+            return 1
+        return 0 if "DENTRO da faixa" in fim else 1
+    finally:
+        if mandou and not terminou:
+            ser.enviar("")              # Enter: corta o gira se ainda estiver rodando
+            time.sleep(0.6)
+        time.sleep(0.2)
+        ser.parar()
+        with open(saida, "a", encoding="utf-8") as f:
+            f.write(f"\n=== {quando} | gira {args.sentido} {args.graus} | {porta_txt}\n")
+            if args.nota:
+                f.write(f"nota: {args.nota}\n")
+            for (t, s) in ser.linhas:
+                f.write(f"{t - t0:+8.3f} s | {s}\n")
+            for r in resumo:
+                f.write(f"RESUMO: {r}\n")
+        for r in resumo:
+            print(r)
+
+
 # ----------------------------------------------------------------------- boot
 def segmentos_de_cor(amostras, minimo_s=0.05):
     """[[cor, t_inicio], ...], sem os transitorios de troca de cor."""
@@ -803,11 +879,22 @@ def cmd_boot(args):
     linhas = [(t - t_reset, txt) for (t, txt) in ser.linhas]
     pos = [(t, s) for (t, s) in linhas if t >= 0]
 
-    # T06: boot pela serial, no modo calibracao ou no modo bancada
+    # T06: boot pela serial, no modo tracker, no modo bancada ou no antigo modo calibracao
     banner = next((t for t, s in pos if "=== TRACKER: EIXO VERTICAL" in s), None)
     falhas = [s for t, s in pos if "FALHA" in s or "Erro de leitura" in s]
     bancada = next((t for t, s in pos if "MODO BANCADA" in s), None)
-    if bancada is not None:
+    tracker = next((t for t, s in pos if "MODO TRACKER" in s), None)
+    if tracker is not None:
+        # Modo tracker (src/tracker.c): cabecalho, aviso do modo e a primeira
+        # pergunta da hora. A pergunta nao tem quebra de linha: chega no fim da
+        # serial, quando a leitura para.
+        pergunta = next((t for t, s in pos if "Dia (1 a 31)" in s), None)
+        res["T06"] = {
+            "ok": banner is not None and pergunta is not None and not falhas,
+            "modo": "tracker", "banner_s": banner, "modo_tracker_s": tracker,
+            "pergunta_dia_s": pergunta, "falhas": falhas[:5],
+        }
+    elif bancada is not None:
         # Modo bancada: cabecalho, aviso do modo e o primeiro "pronto". Nao ha
         # linha periodica: ele so fala quando recebe comando.
         pronto = next((t for t, s in pos if s.strip() == "pronto"), None)
@@ -943,9 +1030,17 @@ def main():
                    help="recusa o pulso com o N a menos disto de um trilho")
     t.add_argument("--sobe", choices=("a", "b"),
                    help="o sentido que faz o N subir (resultado do T18a)")
+    g = sub.add_parser("gira", help="T18g: manda 'gira a|b <graus>' ao modo bancada e "
+                                    "registra a serial num .txt")
+    g.add_argument("sentido", choices=("a", "b"), help="sentido do primeiro movimento")
+    g.add_argument("graus", type=int, help="angulo-alvo, de -85 a +85 (faixa de +-5)")
+    g.add_argument("--alguem-olhando", action="store_true",
+                   help="declara que alguem olha a placa com a mao no fusivel (obrigatorio)")
+    g.add_argument("--saida", required=True, help="arquivo .txt da evidencia (anexa)")
+    g.add_argument("--nota", default="", help="texto gravado junto, ex.: o angulo medido")
     args = ap.parse_args()
     return {"estado": cmd_estado, "boot": cmd_boot, "reles": cmd_reles,
-            "pulsos": cmd_pulsos, "t18": cmd_t18}[args.cmd](args)
+            "pulsos": cmd_pulsos, "t18": cmd_t18, "gira": cmd_gira}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,25 @@
+51 amostras em 0.5 s (0 leituras com erro)
+  LIGA     PTD4   inativo  GPIO saida 1 (3,3 V), pino le 1  [51 amostras]
+  SENTIDO  PTD2   inativo  GPIO saida 1 (3,3 V), pino le 1  [51 amostras]
+  PTD3     PTD3   alta_z   desabilitado (MUX 0, alta impedancia)  [51 amostras]
+  LED_R    PTB18  ativo    GPIO saida 0 (0 V), pino le 0  [51 amostras]
+  LED_G    PTB19  ativo    GPIO saida 0 (0 V), pino le 0  [51 amostras]
+  LED_B    PTD1   inativo  GPIO saida 1 (3,3 V), pino le 1  [51 amostras]
+  cor do LED: amarelo
+OK: o firmware atual nao segura nenhum rele acionado.
+--- serial COM12, 2.5 s, 15 linhas:
+  | > ajuda
+  | Comandos (digite e aperte Enter; Enter durante um comando solta tudo):
+  |   ajuda          esta lista
+  |   estado         R1 e uma leitura do potenciometro
+  |   ver            N e angulo a cada 250 ms, ate um Enter
+  |   pulso a [ms]   motor no sentido A (SENTIDO solto), 50 a 1000 ms, padrao 200
+  |   pulso b [ms]   motor no sentido B (SENTIDO acionado)
+  |   gira a|b <graus>  leva a placa ate +-5 graus do angulo (-85 a +85),
+  |                  comecando no sentido dado; corrige sozinho se passar
+  |   sem12v         libera os comandos de segurar, ate o reset
+  |   liga [s]       segura so o R1 (LIGA), 1 a 30 s, padrao 5
+  |   sentido [s]    segura so R2 e R3 (SENTIDO), com R1 aberto
+  |   tudo [s]       segura SENTIDO e R1 (motor no sentido B)
+  | !!! Segurar e so para o multimetro, SEM 12 V nos bornes.
+  | pronto

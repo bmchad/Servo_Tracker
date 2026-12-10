@@ -12,8 +12,13 @@ O mínimo, caso você não abra:
 - `mega_context/` é a **fonte da verdade** do projeto real. Fato novo vai para lá.
 - `context/` é o **protótipo encerrado**: só histórico, não é mais atualizado, e nada de lá vale sem
   revalidar.
-- O código do projeto real é `src/main.c`, `src/bancada.c` (modo bancada, ADR-17), `lib/motor_rele`,
-  `lib/potenciometro` e `lib/pisca_led`. O resto de `lib/` é legado do protótipo e fica fora do build.
+- O código do projeto real é `src/` (o aplicativo) e sete bibliotecas em `lib/`. Em `src/`, o `main.c`
+  faz o boot e escolhe o modo: o bancada (`bancada.c`, ADR-17) ou o tracker (`tracker.c`; main.md seção
+  13); o `falha.c` é a falha do aplicativo. As bibliotecas: `lib/motor_rele`, `lib/potenciometro`,
+  `lib/pisca_led`, `lib/angulo_solar`, `lib/controle` (o laço fechado, a vigia e o `gira`),
+  `lib/relogio` e `lib/terminal` (a serial e o `texto`). O resto de `lib/` é legado do protótipo e fica
+  fora do build. O C puro (`controle`, `gira`, `relogio` e `texto`) tem testes no PC:
+  `bash tests/host/rodar.sh`.
 - ⭐ **Todo teste de bancada** tem critério antes e evidência depois. A evidência é um `.txt` em
   `mega_context/evidencias/`, e o resultado vai para o relatório e para a seção "Desenvolvimento guiado
   por testes" do README.

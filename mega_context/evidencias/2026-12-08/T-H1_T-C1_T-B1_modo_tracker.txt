@@ -1,0 +1,225 @@
+T-H1, T-C1, T-B1 · modo tracker (o firmware acompanha o sol sozinho) · 2026-12-08
+================================================================================
+
+O que foi pedido (usuario, 2026-12-08 a noite): um modo em que o tracker
+funciona sozinho, calculando o angulo do sol; o terminal pede o dia, o mes, o
+ano, a hora, o minuto e o segundo, e isso e configurado.
+
+Desenho (decisoes desta etapa; o usuario pode mudar):
+ - MODO_BANCADA = 0 em main.c liga o modo tracker (src/tracker.c). O modo
+   bancada continua o padrao, porque e o das etapas 1 e 2.
+ - A hora: o terminal pede dia, mes, ano, hora, minuto e segundo (de
+   Brasilia), um por vez, e pede confirmacao. Dali em diante o relogio conta
+   pelo uptime do Zephyr (src/relogio.c), como fazia a lib/init_hora do
+   prototipo. Sem bateria: reset ou falta de energia perdem a hora, e o tracker
+   para e pede de novo. O RTC da KL25Z (T-L3) fica para depois.
+ - O alvo: a cada segundo, lib/angulo_solar da o angulo ideal (eixo
+   horizontal norte-sul, + = oeste). O alvo fica limitado a +-85 graus: o
+   usuario pediu +-90 a partir da horizontal, e 5 graus ficam de folga para o
+   embalo (a medir no T18b). Passar de +-90 indo para fora e FALHA.
+ - A noite (sol abaixo do horizonte) a placa estaciona na horizontal.
+ - O laco fechado e o da v1 (main.c), separado em src/controle.c (C puro,
+   testavel no PC), com as mesmas protecoes: sentido errado, progresso minimo,
+   tempo maximo. Novo: o limite de +-90 graus.
+ - O motor so parte com o erro acima de 3 graus (era 1): o sol anda 0,25 grau
+   por minuto, entao a placa move a cada ~12 min, ~60 vezes por dia, e o rele
+   R1 (~10^5 manobras) dura ~4 anos em vez de ~1,5.
+ - Qualquer tecla com o motor girando desliga o motor e PAUSA o tracker.
+ - Sem calibracao medida (CALIBRACAO_MEDIDA = 0), o motor fica TRAVADO: o
+   modo so mostra a hora, o alvo do sol e o potenciometro. Isso substitui o
+   antigo modo calibracao e permite testar a hora e a conta na placa antes do
+   T18.
+ - Comandos: ajuda, estado, auto, para, vai <graus>, simula hh:mm [x], hora.
+ - A leitura da serial (antes dentro de src/bancada.c) passou para
+   src/terminal.c e src/texto.c, usados pelos dois modos.
+
+T-H1 · relogio e leitura de numeros, no PC (gcc 13 do WSL, -Wall -Wextra
+-Wpedantic -Wconversion -Wshadow -Werror). Criterios (definidos ANTES):
+ 1) relogio_para_unix bate com o datetime do Python em 2000 datas aleatorias de
+    2026 a 2105 e nas bordas (diferenca 0 s);
+ 2) relogio_de_unix devolve a mesma data nas mesmas datas (ida e volta);
+ 3) recusa: 29/02/2026, 29/02/2100, 31/04, dia 0, mes 13, hora 24, minuto e
+    segundo 60, anos 2025 e 2106. Aceita: 29/02/2028, 01/01/2026 00:00:00 e
+    31/12/2105 23:59:59;
+ 4) o relogio acertado em t le t + d (fator 1) e t + 60 d (fator 60) para d =
+    0, 999 ms, 1 s, 1 h e 30 dias; antes do acerto le o proprio t;
+ 5) numeros: sem sinal aceita "8" e "08" e recusa "", "8a", "-1" e "1234567";
+    com sinal aceita "-30", "+45" e "0" e recusa "", "--3", "3-" e "+";
+    hh:mm aceita "06:00", "6:05" e "23:59" e recusa "24:00", "12:60", "1200",
+    ":30" e "12:".
+
+T-C1 · decisoes do laco fechado, no PC. Criterios:
+ 1) parado com |erro| <= 3 graus nao liga; acima, liga no sentido certo;
+ 2) respeita a espera entre movimentos;
+ 3) desliga ao chegar ao alvo (antecipacao 0 e antecipacao 1 grau);
+ 4) com um modelo de placa (velocidade e embalo), vai de 0 a +30, -30, +85 e
+    0: um movimento por alvo, sem oscilar, e para a menos de 1 embalo do alvo;
+ 5) falhas: motor invertido da FALHA antes de andar 1,1 grau ao contrario;
+    motor parado da FALHA na primeira janela de progresso; passar do tempo
+    maximo da FALHA; passar de +-90 graus indo para fora da FALHA; voltar de
+    fora de +-90 para dentro e permitido;
+ 6) alvo muda de lado com o motor girando: desliga primeiro (nunca inverte
+    direto) e so religa depois da espera.
+
+T-B1 · build para a placa (west, Zephyr 4.5, gnuarmemb). Criterios:
+ 1) modo bancada (padrao) e modo tracker (MODO_BANCADA=0) compilam sem nenhum
+    aviso;
+ 2) cabem com folga: flash < 64 KB de 128 KB, RAM < 12 KB de 16 KB;
+ 3) nada e gravado na placa (o eixo esta quebrado e gravar pede o OK do
+    usuario).
+
+Fica para a placa (pendente, nao conta como passou):
+ - T-TR1: o tracker pede a data e a hora, mostra o alvo do sol e o
+   potenciometro, com o motor travado (CALIBRACAO_MEDIDA = 0);
+ - T19 (vai), T19b (falha provocada com o fusivel fora), T20 (dia simulado) e
+   T21 (tempo real): depois do T18c (calibracao).
+
+Ajustes nos criterios, feitos ANTES de rodar, ao escrever os testes:
+ - T-H1 5: texto_ler_numero("") devolve o padrao: e o comportamento do modo
+   bancada ("pulso a" sem ms = 200 ms), que nao pode mudar. Quem recusa a
+   linha vazia e a pergunta da hora (src/tracker.c), antes de chamar a funcao.
+   O criterio passa a ser: vazio da o padrao.
+ - T-C1 4: a placa para DEPOIS do alvo pelo embalo, mais ate um passo de
+   leitura (10 ms girando) e o ruido. No modelo (20 graus/s, embalo de 1,5
+   grau, ruido de +-0,3 grau) isso da no maximo 2,0 graus. O criterio passa
+   a ser: erro final de no maximo 2,0 graus.
+ - T-C1 5: a protecao de sentido errado so ve o erro na leitura seguinte.
+   Entao o limite e 1 grau mais um passo de leitura (0,2 grau a 20 graus/s):
+   1,2 grau, e nao 1,1.
+Parametros do laco nos testes (os mesmos de main.c): partida acima de 3,0
+graus, antecipacao 0, sentido errado 1,0 grau, progresso 0,5 grau por janela
+de 1 s, limite fisico 90 graus, espera de 5 s, tempo maximo de 30 s. Modelo de
+placa: 20 graus/s, 40 ms para arrancar, embalo de 1,5 grau em 100 ms, o ligar
+bloqueia 320 ms (como motor_rele_ligar), ruido de leitura de +-0,3 grau.
+
+Resultados (anexados depois de rodar)
+-------------------------------------
+
+=== T-H1 e T-C1: saida literal de tests/host/rodar.sh (2026-12-08 17:44, WSL Ubuntu-24.04)
+gcc:    gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+python: Python 3.12.3
+flags:  -std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wdouble-promotion -Wfloat-equal -Werror
+build:  ok, nenhum aviso (-Werror)
+
+=== T-H1 (1 a 3): relogio contra o datetime do Python
+ok     1: 2009 datas validas (9 bordas + 2000 aleatorias): segundos unix iguais ao datetime em 2009; maior diferenca 0 s
+ok     2: ida e volta (data -> unix -> data) igual em 2009 de 2009
+ok     3: 14 datas invalidas, 0 aceitas por engano; validas recusadas: 0 (inclui 29/02/2028 e 31/12/2105 23:59:59)
+
+=== T-H1 (4): relogio ao longo do tempo
+ok     fator 1, 0 depois do acerto: le t+0 s (esperado t+0 s)
+ok     fator 1, 999 ms depois do acerto: le t+0 s (esperado t+0 s)
+ok     fator 1, 1 s depois do acerto: le t+1 s (esperado t+1 s)
+ok     fator 1, 1 h depois do acerto: le t+3600 s (esperado t+3600 s)
+ok     fator 1, 30 dias depois do acerto: le t+2592000 s (esperado t+2592000 s)
+ok     fator 1, 1 s ANTES do acerto: le o proprio acerto
+ok     fator 60, 0 depois do acerto: le t+0 s (esperado t+0 s)
+ok     fator 60, 999 ms depois do acerto: le t+59 s (esperado t+59 s)
+ok     fator 60, 1 s depois do acerto: le t+60 s (esperado t+60 s)
+ok     fator 60, 1 h depois do acerto: le t+216000 s (esperado t+216000 s)
+ok     fator 60, 30 dias depois do acerto: le t+155520000 s (esperado t+155520000 s)
+ok     fator 60, 1 s ANTES do acerto: le o proprio acerto
+ok     fator 0 vira 1, e o relogio fica acertado
+-> 13 de 13 passaram
+
+=== T-H1 (5): leitura de numeros e de comandos
+ok     sem sinal: "8" -> 8
+ok     sem sinal: "08" -> 8
+ok     sem sinal: "" -> o padrao (200), como no modo bancada
+ok     sem sinal: "8a" recusado
+ok     sem sinal: "-1" recusado
+ok     sem sinal: "1234567" recusado (7 digitos)
+ok     sem sinal: "999999" -> 999999
+ok     com sinal: "-30" -> -30
+ok     com sinal: "+45" -> 45
+ok     com sinal: "0" -> 0
+ok     com sinal: "" recusado
+ok     com sinal: "--3" recusado
+ok     com sinal: "3-" recusado
+ok     com sinal: "+" recusado
+ok     hh:mm: "06:00" -> 6 h 0 min
+ok     hh:mm: "6:05" -> 6 h 5 min
+ok     hh:mm: "23:59" -> 23 h 59 min
+ok     hh:mm: "24:00" recusado
+ok     hh:mm: "12:60" recusado
+ok     hh:mm: "1200" recusado
+ok     hh:mm: ":30" recusado
+ok     hh:mm: "12:" recusado
+ok     hh:mm: "123:00" recusado
+ok     comando "  Pulso A  200  " -> "pulso" "a" "200"
+ok     comando "ver" -> "ver" e argumento vazio
+-> 25 de 25 passaram
+
+=== T-C1: decisoes do laco fechado
+ok     1: parado, erro de +3,0 graus (o limiar): nao liga
+ok     1: erro de +3,1 graus: liga para AUMENTAR
+ok     1: erro de -3,0 graus: nao liga
+ok     1: erro de -3,1 graus: liga para DIMINUIR
+ok     2: 4,999 s depois de parar: ainda espera
+ok     2: 5,000 s depois de parar: liga
+ok     3: girando, falta 0,1 grau: continua
+ok     3: chegou ao alvo: desliga
+ok     3: antecipacao de 1 grau, falta 1,1: continua
+ok     3: antecipacao de 1 grau, falta 1,0: desliga
+ok     4: alvo +30.0 graus: 1 movimento(s) em 20 s, parou em +31.7, erro 1.7 grau (maximo 2,0)
+ok     4: alvo -30.0 graus: 1 movimento(s) em 20 s, parou em -31.6, erro 1.6 grau (maximo 2,0)
+ok     4: alvo +85.0 graus: 1 movimento(s) em 20 s, parou em +86.7, erro 1.7 grau (maximo 2,0)
+ok     4: alvo +0.0 graus: 1 movimento(s) em 20 s, parou em -1.8, erro 1.8 grau (maximo 2,0)
+ok     5: motor invertido: FALHA de sentido depois de andar 1.2 grau ao contrario (maximo 1,2)
+ok     5: motor parado: FALHA de progresso 1000 ms depois de ligar (janela de 1000 ms)
+ok     5: placa lenta (0,7 grau/s), alvo longe: FALHA de tempo 30010 ms depois de ligar (maximo 30000)
+ok     5: alvo alem do limite, girando para fora: FALHA de limite com a placa em +90.2 graus
+ok     5: placa em +95 graus, alvo 0: volta para dentro sem FALHA e para em -1.5 graus
+ok     6: alvo +30: liga para aumentar
+ok     6: alvo vira -30 com a placa em +11.5 girando: a primeira acao e DESLIGAR
+ok     6: religa para DIMINUIR 5000 ms depois de parar (minimo 5000)
+-> 22 de 22 passaram
+
+RESULTADO: TODOS PASSARAM
+(codigo de saida: 0)
+
+=== T-B1: build para a placa (2026-12-08 ~17:55) ===========================
+Comandos (Git Bash; ZEPHYR_BASE = zephyr do workspace; Python do venv):
+  python -m west build -b frdm_kl25z -d build_tracker -p always \
+      --cmake-opt=-DEXTRA_CFLAGS=-DMODO_BANCADA=0          (modo tracker)
+  python -m west build -b frdm_kl25z -d build -p always    (modo bancada, padrao)
+Toolchain: gnuarmemb, Arm GNU 14.2 (do .west/config). Zephyr 4.5, picolibc.
+
+Resultado                      modo bancada (build/)   modo tracker (build_tracker/)
+  codigo de saida              0                       0
+  avisos do compilador         nenhum                  nenhum
+  FLASH                        26160 B (20 %)          47512 B (36 %)
+  RAM                          6472 B (40 %)           6656 B (41 %)
+  zephyr.bin SHA-256           d83e40b2...46cc         a9bdc4a6...0fbf
+(SHA-256 completos: d83e40b23fac3943ea72d3afb703cf07efdef63ddc374576e458fcfbaad146cc
+ e a9bdc4a6d9591a4e74869e18e4406c2a20afaa93376eb10d3bf911c143460fbf.)
+
+Um aviso do LINKER aparece nos dois: "zephyr.elf has a LOAD segment with RWX
+permissions". Ele nao vem do codigo novo: o commit anterior (e03334d), compilado
+numa copia temporaria do repositorio, da o MESMO aviso (e 26084 B de flash, o
+tamanho exato do firmware gravado na placa: o build e reproduzivel). Vem do
+mapa de memoria do Zephyr para a KL25Z, que nao tem MPU.
+
+Checagem extra: cada arquivo de src/ e a lib/angulo_solar, recompilados com o
+comando exato do build (compile_commands.json) mais -Wextra -Werror, nos dois
+builds: todos ok.
+
+O binario de cada modo so tem o seu modo (arm-none-eabi-nm):
+  build/          modo_bancada sim; modo_tracker e angulo_solar_calcular NAO
+                  (o compilador descarta o tracker: modo_bancada nao retorna)
+  build_tracker/  modo_tracker e angulo_solar_calcular sim; modo_bancada NAO
+-DMODO_BANCADA=0 chegou a todos os arquivos do build do tracker.
+
+Diferencas medidas contra o commit anterior (modo bancada):
+  FLASH +76 B: a leitura da serial passou para src/terminal.c e src/texto.c;
+  RAM +1024 B: a pilha do main foi de 2048 para 3072 B (prj.conf), para a
+  conta do sol em double.
+
+Nada foi gravado na placa (criterio 3): a placa esta desconectada, o eixo
+esta quebrado, e gravar pede o OK do usuario.
+
+T-B1: PASSOU (com a ressalva do aviso do linker, que ja existia).
+T-H1 e T-C1: PASSARAM (63 verificacoes: 3 contra o Python, 13 do relogio, 25
+de leitura de numeros e 22 do laco; saida acima).
+Pendente na placa: T-TR1, e a repeticao no modo bancada dos comandos que
+leem a serial (ajuda, estado, ver), porque a leitura mudou de arquivo.

@@ -31,7 +31,7 @@ DV-NN são fixos: [main.md](main.md) e [main_adr.md](main_adr.md) citam por eles
 | DV-16 | Quanto tempo o motor leva para parar? | aberta | — (há folga) |
 | DV-17 | Quanto a placa anda depois de cortar o motor? | aberta | parar no alvo sem oscilar |
 | DV-18 | A linha do motor no R1 está no NO ou no NC? | aberta | **ligar a alimentação do motor com segurança** |
-| DV-19 | Quais os dois pontos de calibração do potenciômetro montado? | aberta | sair do modo calibração |
+| DV-19 | Quais os dois pontos de calibração do potenciômetro montado? | aberta | liberar o motor (`CALIBRACAO_MEDIDA = 1`) |
 | DV-20 | Como tirar o `platformio.ini` de cada máquina do git? | ✅ resolvida | — |
 | DV-21 | O que fazer com as bibliotecas do protótipo em `lib/`? | aberta | — |
 | DV-22 | De onde vem o alvo solar da v2? | aberta | a v2 |
@@ -340,6 +340,11 @@ overlay dele trocado para nível baixo.
 nada de verdade. Enquanto `CALIBRACAO_MEDIDA` for 0, o firmware fica em modo calibração e o motor
 **não liga**.
 
+> **2026-12-08:** o modo calibração saiu do firmware. Com `CALIBRACAO_MEDIDA = 0`, o modo tracker fica
+> com o motor travado (main.md, seção 13). Os ângulos agora são R (0 = horizontal, + = oeste), e a
+> calibração nominal é N 0 → −135°, N 4095 → +135°. Os dois pontos saem do T18c: a placa no eixo, o
+> ângulo medido com o inclinômetro do celular.
+
 **Por que importa.** Sem ela, o motor não roda. E ela vale só para aquela montagem: refaça sempre que o
 potenciômetro for reacoplado ao eixo.
 
@@ -358,6 +363,14 @@ potenciômetro for reacoplado ao eixo.
 
 O protótipo tinha `lib/angulo_incidência_solar` e `lib/init_hora`, nunca revalidados para o projeto
 real.
+
+> **2026-12-08:** a conta foi reescrita e, como `lib/angulo_solar`, entrou no build do **modo tracker**
+> (main.md, seção 13). A hora vem de um relógio por software (`lib/relogio/relogio.c`, a ideia da `init_hora`):
+> o usuário digita a data e a hora na serial, e o relógio conta pelo uptime. É o bastante para a bancada,
+> mas **não para o campo**: sem bateria, reset ou falta de energia apagam a hora, e o tracker para até
+> alguém acertar. O item 3 continua aberto (RTC da placa no T-L3, ou um módulo com bateria como o
+> DS3231). O local e a montagem também: o firmware usa o centro de São Paulo e o eixo horizontal
+> norte-sul, como a montagem atual.
 
 **Como resolver.** Decidir a orientação e a fonte de hora; depois revalidar ou reescrever o cálculo.
 
@@ -391,7 +404,9 @@ configuração do workspace do west, que mora fora do repositório.
 
 **Contexto.** Continuam em `lib/`: `ldr`, `servo_motor`, `pwm`, `teste_console`, `teste_ldr` e
 `teste_rot_cont` (só do protótipo), além de `init_hora` e `angulo_incidência_solar` (talvez úteis na
-v2, DV-22). Nenhuma entra no build, porque o `CMakeLists.txt` lista só as três do projeto real (com o
+v2, DV-22). [2026-12-08: a `angulo_incidência_solar` foi reescrita e virou `lib/angulo_solar`, a quarta
+biblioteca do projeto real, no build. A `init_hora` continua legado; a ideia dela está em
+`lib/relogio/relogio.c`.] Nenhuma entra no build, porque o `CMakeLists.txt` lista só as três do projeto real (com o
 PlatformIO, era porque ele só compilava o que o `main.c` incluía). A `lib/ldr` nem compila mais: o
 overlay deixou de ter os canais dos LDRs. Na migração para west (2026-12-07) o usuário decidiu
 deixá-las em `lib/`, fora do build, com esta dúvida ainda aberta.

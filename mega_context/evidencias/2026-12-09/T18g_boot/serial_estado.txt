@@ -1,0 +1,14 @@
+51 amostras em 0.5 s (0 leituras com erro)
+  LIGA     PTD4   inativo  GPIO saida 1 (3,3 V), pino le 1  [51 amostras]
+  SENTIDO  PTD2   inativo  GPIO saida 1 (3,3 V), pino le 1  [51 amostras]
+  PTD3     PTD3   alta_z   desabilitado (MUX 0, alta impedancia)  [51 amostras]
+  LED_R    PTB18  ativo    GPIO saida 0 (0 V), pino le 0  [51 amostras]
+  LED_G    PTB19  ativo    GPIO saida 0 (0 V), pino le 0  [51 amostras]
+  LED_B    PTD1   inativo  GPIO saida 1 (3,3 V), pino le 1  [51 amostras]
+  cor do LED: amarelo
+OK: o firmware atual nao segura nenhum rele acionado.
+--- serial COM12, 2.5 s, 4 linhas:
+  | > estado
+  | R1 (LIGA): aberto | segurar: travado (digite sem12v)
+  | Potenciometro, calibracao nominal: angulo = 0,0 | N=2317 ruido  5
+  | pronto

@@ -1,0 +1,2 @@
+# rodar.sh roda no Linux (WSL): com CRLF, o bash quebra ("pipefail\r").
+*.sh text eol=lf

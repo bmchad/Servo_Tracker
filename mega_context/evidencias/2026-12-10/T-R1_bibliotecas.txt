@@ -1,0 +1,62 @@
+T-R1 · organizacao: modulos de src/ viram bibliotecas em lib/ · 2026-12-10
+=========================================================================
+
+Pedido do usuario: "dê uma organizada na casa: quais códigos de src poderiam
+virar bibliotecas (bancada, controle, falha, gira, relogio, terminal, texto,
+tracker...)?". Desenho confirmado por ele ("3 bibliotecas (Recomendado)"):
+  lib/controle   controle.c/.h + gira.c/.h    (C puro; T-C1, T-C2, T-C3)
+  lib/relogio    relogio.c/.h                 (C puro; T-H1)
+  lib/terminal   terminal.c/.h + texto.c/.h   (UART do Zephyr + C puro; T-H1)
+Ficam em src/ (sao o aplicativo): main.c, bancada.c/.h, tracker.c/.h e
+falha.c/.h (a politica de falha: motor + LED). As 7 pastas do prototipo em
+lib/ ficam como estao (decisao do usuario; DV-21 aberta). Sem gravar a placa.
+
+Por que estes: no mapa de dependencias, controle, gira, relogio e texto so
+incluem a biblioteca padrao do C, e terminal so inclui a UART do Zephyr;
+nenhum deles depende do aplicativo. main, bancada e tracker dependem de tudo;
+falha depende dos reles e do LED.
+
+Criterios (definidos ANTES de mover):
+ 1) os dois firmwares saem BYTE A BYTE iguais aos de antes (mesma ordem das
+    fontes no CMakeLists; so os caminhos mudam):
+      modo bancada  43302bebb8568a01041a220d60f5018598539b5d80874870721b9ebcee649af2
+                    (o mesmo que esta gravado na placa desde 2026-12-10)
+      modo tracker  dd914492143ed39eb859bf3cc8d644927e66c59c7f10664b2892994c60827e29
+    (linha de base: build do zero, west build -b frdm_kl25z -p always);
+ 2) os testes no PC (tests/host/rodar.sh) continuam passando, agora
+    compilando de lib/;
+ 3) nenhum aviso novo do compilador; -Wextra -Werror ok em cada arquivo;
+ 4) nenhum arquivo de src/ ou de lib/ cita o caminho antigo de um modulo
+    movido (as evidencias antigas ficam como estao: sao registro historico).
+
+Resultados (anexados depois)
+----------------------------
+
+Movidos (os arquivos ainda nao tinham commit, entao mv simples):
+  src/controle.c/.h, src/gira.c/.h  -> lib/controle/
+  src/relogio.c/.h                  -> lib/relogio/
+  src/terminal.c/.h, src/texto.c/.h -> lib/terminal/
+Ajustes: CMakeLists (caminhos na MESMA ordem + 3 pastas de include), os
+#include dos cabecalhos de biblioteca em src/ passaram a <...> (a convencao
+das outras bibliotecas), tests/host/rodar.sh (-I e caminhos), e os caminhos
+em comentarios e documentos (README, CLAUDE.md, main.md, duvidas.md).
+
+Criterio 1 PASSOU: build do zero (west build -b frdm_kl25z -p always) antes e
+depois; os dois zephyr.bin sao IDENTICOS byte a byte:
+  depois: 43302bebb8568a01041a220d60f5018598539b5d80874870721b9ebcee649af2 *build/zephyr/zephyr.bin
+  depois: dd914492143ed39eb859bf3cc8d644927e66c59c7f10664b2892994c60827e29 *build_tracker/zephyr/zephyr.bin
+Criterio 2 PASSOU: tests/host/rodar.sh, saida literal (resumo):
+  build:  ok, nenhum aviso (-Werror)
+  -> 13 de 13 passaram
+  -> 25 de 25 passaram
+  -> 22 de 22 passaram
+  -> 7 de 7 passaram
+  -> 4 de 4 passaram
+  RESULTADO: TODOS PASSARAM
+Criterio 3 PASSOU: nenhum aviso novo; -Wextra -Werror ok nos 9 arquivos
+  (src/main, bancada, tracker, falha; lib/controle/controle, gira;
+  lib/relogio/relogio; lib/terminal/texto, terminal).
+Criterio 4 PASSOU: nenhum caminho antigo em src/, lib/, tests/, tools/,
+CMakeLists.txt ou prj.conf.
+Nada foi gravado na placa (pedido do usuario).
+T-R1: PASSOU.

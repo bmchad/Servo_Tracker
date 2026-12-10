@@ -1,0 +1,278 @@
+T18g · girar ate um angulo (comando 'gira', modo bancada) · 2026-12-09
+=====================================================================
+
+Pedido do usuario: "cria uma funcao que eu digito <funcao> <sentido> <angulo>
+e ele vai para uma faixa +-5 do angulo digitado". Respostas dele:
+ - calibracao: "a placa sempre comecara na posicao horizontal, onde o
+   potenciometro mede metade da tensao. [...] mede a leitura do
+   potenciometro pra tirar o erro (nao precisa ser preciso, so estimado).
+   [...] deu 3,28 V entre os terminais do potenciometro [...] considere um
+   erro de + ou - 10 graus no posicionamento da placa horizontalmente";
+ - se passar da faixa: corrigir sozinho;
+ - a peca impressa entre o motor e a placa ja esta montada de novo.
+
+Passo 0 · zero na horizontal (leitura, sem mover o motor). Criterios:
+ 1) leitura estavel (ruido <= 10 contagens) e longe dos trilhos;
+ 2) o desvio do meio da escala (2048) vira graus pela escala nominal de um
+    potenciometro de 270 graus (15,17 contagens por grau); com 300 graus
+    seriam 13,65. Se o desvio ficar dentro de +-10 graus, a premissa do
+    usuario (horizontal = metade da tensao) vale dentro do erro que ele
+    aceitou. Fora disso, o zero passa a ser a leitura medida.
+
+Desenho do comando (decidido antes do codigo):
+  gira a|b <graus>   alvo de -85 a +85 (a faixa fica dentro dos +-90 do
+                     usuario). Angulo ESTIMADO: zero = N na horizontal,
+                     escala nominal de 270 graus; + = N subindo.
+ - o primeiro movimento sai no sentido digitado e para AO CHEGAR no alvo;
+ - depois de 500 ms mede o embalo; dentro de +-5: fim;
+ - fora: corrige sozinho no outro sentido, depois de 1 s parado, parando
+   antes pelo embalo medido (no maximo faixa - 1 grau); no maximo 4
+   movimentos; se nao ficar na faixa, desiste e diz o embalo;
+ - protecoes (src/controle.c): sentido errado a 3 graus, progresso de 1 grau
+   por janela de 1 s, 20 s por movimento, +-90 graus indo para fora; mais
+   Enter, trilho e erro de leitura.
+ - a logica fica em src/gira.c (C puro, sobre src/controle.c).
+
+T-C2 · a logica do gira no PC (modelo de placa: 20 graus/s, embalo fixo).
+Criterios (definidos ANTES):
+ 1) ja dentro da faixa: termina sem mover;
+ 2) embalo de 1,5 grau: 0 -> +30 e 0 -> -45 com UM movimento, fim dentro;
+ 3) embalo de 7 graus: passa da faixa, corrige sozinho no outro sentido e
+    termina dentro, com no maximo 3 movimentos;
+ 4) embalo de 12 graus (maior que a faixa toda): desiste depois de 4
+    movimentos, com o motor desligado;
+ 5) sentido errado: FALHA de sentido antes de andar 3 graus + 1 passo ao
+    contrario; motor parado: FALHA de progresso na primeira janela.
+
+T18g na placa (depois de gravar, com o OK do usuario). Criterios:
+ 1) 'gira <s> <alvo>' termina com o angulo do firmware a +-5 graus do alvo;
+ 2) no sentido errado, para antes de 3 graus + 1 passo, com o aviso;
+ 3) Enter corta na hora;
+ 4) nenhuma FALHA de rele, fusivel inteiro;
+ 5) dados para a calibracao: o usuario mede o angulo real no inclinometro no
+    fim de cada gira (o erro aceito e de +-10 graus).
+
+Registro (anexado pela ferramenta tools/bancada.py)
+---------------------------------------------------
+
+--- passo 0: tentativas de leitura do zero ---------------------------------
+2026-12-09 19:45: COM12 recusou o acesso (PermissionError 13) tres vezes:
+outro programa (provavelmente o Serial Monitor do VS Code) esta com a porta.
+Ate a leitura, o zero fica na premissa do usuario: N_HORIZONTAL = 2048.
+
+=== T-C2: saida literal de tests/host/rodar.sh (2026-12-09 19:45, WSL) ===
+gcc:    gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+python: Python 3.12.3
+flags:  -std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wdouble-promotion -Wfloat-equal -Werror
+build:  ok, nenhum aviso (-Werror)
+=== T-C2: o comando gira (faixa de +-5 e correcao)
+ok     1: placa em +28,0, alvo +30: DENTRO sem mover (0 movimentos)
+ok     2: embalo 1,5 grau, 0 -> +30.0: DENTRO com 1 movimento(s), parou em +31.5 (erro 1.5, faixa 5,0)
+ok     2: embalo 1,5 grau, 0 -> -45.0: DENTRO com 1 movimento(s), parou em -46.7 (erro 1.7, faixa 5,0)
+ok     3: embalo 7 graus, 0 -> +30: DENTRO com 2 movimentos (corrigiu), parou em +27.2 (erro 2.8)
+ok     4: embalo 12 graus: DESISTIU depois de 4 movimentos, motor desligado, placa em +21.8
+ok     5: sentido errado: FALHA de sentido depois de 3.2 grau ao contrario (maximo 3,2)
+ok     5: motor parado: FALHA de progresso 1000 ms depois de ligar (janela 1000)
+-> 7 de 7 passaram
+
+RESULTADO: TODOS PASSARAM
+(o rodar.sh roda tambem o T-H1 e o T-C1: continuam passando)
+
+=== build do modo bancada com o gira ===
+python -m west build -b frdm_kl25z -d build -p always: codigo 0; nenhum aviso do
+compilador (o aviso RWX do linker ja existia, ver T-B1). FLASH 29120 B (22 %),
+RAM 6472 B. -Wextra -Werror em cada arquivo de src/: ok. gira_decidir no binario.
+zephyr.bin SHA-256: 760707e80c7ada609d807aa854d08e44f884f6ffc455c41290447597a6139533
+T-C2: PASSOU. Nada gravado: falta o OK do usuario e a leitura do zero.
+
+=== 2026-12-09 19:47:16 | t18 ler | COM12 = probe 0200000025354E45004F400E47D600212611000097969900
+nota: passo 0: placa solar na horizontal (posicionada pelo usuario, +-10 graus)
+  +0.948 s | > ver
+  +0.948 s | Lendo a cada 250 ms. Enter para parar.
+  +0.948 s | angulo = 169,8 | N=2318 ruido  2
+  +1.229 s | angulo = 169,8 | N=2318 ruido  4
+  +1.459 s | angulo = 169,8 | N=2318 ruido  4
+  +1.747 s | angulo = 169,7 | N=2317 ruido  2
+  +1.985 s | angulo = 169,8 | N=2318 ruido  3
+  +2.215 s | angulo = 169,7 | N=2317 ruido  3
+  +2.452 s | Parou de ler.
+  +2.452 s | pronto
+RESUMO: N antes: 2318 (mediana de 6 leituras, de 2317 a 2318)
+
+--- avaliacao do passo 0 (o zero) -------------------------------------------
+Criterio 1: PASSOU. N = 2318 (mediana de 6 leituras, de 2317 a 2318), longe
+dos trilhos.
+Criterio 2: o desvio do meio da escala e de +270 contagens: +17,8 graus na
+escala de 270 graus (+19,8 na de 300). Passa dos +-10 graus do usuario: a
+premissa "horizontal = metade da tensao" NAO vale nesta montagem (ou a placa
+nao estava tao horizontal). Pelo criterio, o zero passa a ser a leitura
+medida: N_HORIZONTAL = 2318.
+Com esse zero e a escala de 270 graus: +90 graus = N 3683 (folga de 412
+contagens, ~27 graus, ate o trilho) e -90 graus = N 953.
+Gravacao (OK do usuario: "monitor fechado, pode ler o zero e gravar"):
+N_HORIZONTAL = 2318 e recibo AZUL (era verde) em lib/pisca_led/pisca_led.h.
+
+=== 2026-12-09 19:48:46 | t18 ler | COM12 = probe 0200000025354E45004F400E47D600212611000097969900
+nota: depois de gravar: 'ver' com o zero novo (placa na horizontal: o angulo deve dar ~0)
+  +0.939 s | > ver
+  +0.939 s | Lendo a cada 250 ms. Enter para parar.
+  +0.939 s | angulo = 0,0 | N=2317 ruido  9
+  +1.239 s | angulo = 0,0 | N=2318 ruido  1
+  +1.480 s | angulo = 0,0 | N=2317 ruido  2
+  +1.712 s | angulo = -0,1 | N=2316 ruido  3
+  +1.991 s | angulo = 0,0 | N=2317 ruido  2
+  +2.236 s | angulo = -0,1 | N=2316 ruido  3
+  +2.467 s | Parou de ler.
+  +2.467 s | pronto
+RESUMO: N antes: 2317 (mediana de 6 leituras, de 2316 a 2318)
+
+--- gravacao e conferencia (2026-12-09 ~19:50) ------------------------------
+Build: N_HORIZONTAL = 2318, recibo azul. FLASH 29120 B. zephyr.bin SHA-256
+96463cfbd13ebd6d622caaa5549b88fc212a956a3edbb3d6e0bcb6ad72cc5024.
+Gravado com: python -m west flash -d build --no-rebuild --probe <serial do
+tracker> (LinkServer v26.9.130; sonda 0200000025354e45004f400e47d6...): ok.
+Boot conferido com tools/bancada.py boot (pasta T18g_boot):
+  T05 PASSOU: a flash da placa = zephyr.bin (mesmo SHA-256, 29120 B);
+  T06 PASSOU: cabecalho, MODO BANCADA e "pronto", nenhuma FALHA;
+  T07 PASSOU: LIGA e SENTIDO em 3,3 V (reles soltos) desde 16 ms, nas 800
+              amostras; PTD3 em alta impedancia;
+  T08 PASSOU: recibo azul por 2,0 s, depois amarelo.
+Comandos que leem a serial, depois da mudanca para src/terminal.c:
+  ver: ok (angulo = 0,0 com N = 2317 e 2318: o zero novo funciona);
+  ajuda: ok, ja lista "gira a|b <graus>";
+  estado: ok (R1 aberto; angulo 0,0). Detalhe: o texto ainda diz "calibracao
+  nominal"; corrigir para "estimada" na proxima gravacao.
+Proximo: o primeiro gira (gira a 15), com o usuario olhando e a mao no
+fusivel; no fim ele mede o angulo real no inclinometro e diz de que lado a
+placa inclinou.
+
+--- comando 'tracker' no modo bancada (pedido do usuario, ~20:00) ---------
+Pedido: "pq vc nao implementou um comando pra tirar o tracker do modo
+bancada? se o teste 18 foi feito agora (medir o angulo do potenciometro)".
+Correcao registrada: o T18 NAO esta feito. So o zero (1 ponto) foi medido.
+Faltam o sentido do motor que aumenta o angulo, se o "+" e o oeste e a escala
+real (2o ponto): o primeiro gira, com o inclinometro, responde os tres.
+Implementado (ainda NAO gravado): 'tracker' no modo bancada passa para o modo
+tracker, com os mesmos parametros de main.c. Mao unica: o reset volta ao modo
+bancada (ir e voltar empilharia os lacos na pilha, que nesta placa sem MPU
+estoura em silencio). Antes de trocar: solta os reles e descarta o que foi
+digitado. O modo tracker continua com o motor travado enquanto
+CALIBRACAO_MEDIDA = 0.
+Build: modo bancada 54156 B de flash (inclui o tracker: modo_tracker,
+gira_decidir e angulo_solar_calcular no binario), RAM 6656 B; modo tracker
+47484 B. Nenhum aviso novo; -Wextra -Werror ok. SHA-256 do modo bancada:
+68f315d0169da9ebd8e01251b042be3104fc101d8ecbb8f2da6ae65bd183e051.
+Tambem corrigido: o 'estado' diz "calibracao estimada".
+Plano: rodar o gira na placa (o firmware gravado ja tem o gira), ajustar
+sentido, sinal e escala com o resultado, e gravar UMA vez com tudo.
+
+--- primeiro gira, rodado pelo usuario no Serial Monitor (~20:10) -----------
+Relato do usuario: "deu o angulo certinho aqui". A COM12 estava com o Serial
+Monitor, entao a ferramenta nao registrou a serial deste gira. Pedido ao
+usuario: a saida do monitor (de "Gira de" ate "Gira: ..."), o numero lido
+no inclinometro e qual borda da placa desceu (leste ou oeste). Ate isso
+chegar, o resultado fica como RELATO, sem a medida.
+
+--- resultado do primeiro gira (relato do usuario, ~20:15) ------------------
+Comando: "gira a 10". Resultado: "deu o angulo certinho" (no inclinometro) e
+a placa "gira pra direita (leste)": a borda LESTE desceu. Sem "sentido
+errado": o sentido A faz o N SUBIR.
+Conclusoes:
+ - escala: o angulo do firmware bateu com o inclinometro em 10 graus. A
+   escala nominal de 270 graus fica (conferida so neste angulo pequeno);
+ - sinal: no firmware gravado, + = N subindo = LESTE. A convencao do projeto
+   e + = OESTE (lib/angulo_solar). Corrigido: d10_b = -900 (+ = N descendo);
+ - sentido do motor: A sobe o N, que agora e o lado do leste (R diminui).
+   Entao o sentido que AUMENTA R (vira para o oeste) e o B:
+   SENTIDO_AUMENTA = MOTOR_SENTIDO_B;
+ - T18 parcial: zero (passo 0), sinal e sentido (T18a) e escala num ponto
+   (T18c parcial). Faltam a velocidade e o embalo medidos (T18b), que estao
+   na saida do monitor que o usuario ainda vai colar.
+Gravacao pedida pelo usuario: "Sim, motor liberado" no modo tracker:
+CALIBRACAO_MEDIDA = 1. Recibo VERDE (era azul).
+
+--- gravacao com o comando tracker e o motor liberado (~20:25) --------------
+Mudancas: d10_b = -900 (+ = oeste), SENTIDO_AUMENTA = MOTOR_SENTIDO_B,
+CALIBRACAO_MEDIDA = 1, recibo VERDE, comando 'tracker' no modo bancada,
+aviso do modo bancada: "+ = OESTE; no gira, B vira para o oeste e A para o
+leste". Build: 54164 B de flash; nenhum aviso novo; -Wextra -Werror ok.
+zephyr.bin SHA-256 219b52bc000be7af626e595a430c32c9f3388eaf234409e9ab24e375915c1cc9.
+Gravado com west flash --no-rebuild --probe <serial do tracker>: ok.
+Conferencia sem a serial (o Serial Monitor do usuario estava aberto): a flash
+lida pelo depurador (pyocd, sem parar a CPU) = zephyr.bin, mesmo SHA-256.
+Falta na placa: o usuario confirmar o recibo verde; 'tracker', a hora, o
+estacionamento na horizontal (a noite) e o dia simulado (simula 06:00 60).
+
+--- ⛔ INCIDENTE: o motor continuou depois do "parou em" (~20:35) ------------
+Relato do usuario (gira rodado por ele no Serial Monitor, firmware 219b52bc):
+  "  parou em 75,2 depois de 4032 ms (andou 107,2 grau, 26,5 grau/s)" "mas
+  ele continuou girando".
+Revisao do fluxo no codigo (src/bancada.c gira, src/gira.c, src/controle.c,
+lib/motor_rele): a linha "parou em" so e impressa DEPOIS de
+motor_rele_desligar(), que abre o R1 (o unico rele que corta a corrente) e,
+se o sentido era B, solta o SENTIDO 20 ms depois. Ou seja: o firmware mandou
+parar. Hipoteses, a separar com o relato e a saida do monitor:
+ (a) embalo: a 26,5 graus/s a placa continua alguns graus e para sozinha;
+ (b) a correcao automatica: fora da faixa, ~1,5 s depois o motor liga no
+     sentido OPOSTO ("movimento 2");
+ (c) motor energizado com o R1 mandado abrir (contato colado ou fiacao):
+     o motor segue zumbindo; se o sentido era B, ele INVERTE ~20 ms depois
+     (SENTIDO solta com corrente: curto momentaneo, o fusivel pode queimar);
+ (d) a placa caindo pelo peso, com o motor parado e calado, se a engrenagem
+     impressa patinar (placa desequilibrada, a 75 graus).
+Lacunas do firmware achadas na revisao (erro meu, a corrigir):
+ - com o motor desligado, ninguem vigia a placa: um movimento sem comando
+   vira "embalo" e depois uma correcao, em vez de um alarme;
+ - o limite de +-90 graus so e conferido com o motor ligado;
+ - a correcao parte depois de 1 s mesmo se a placa ainda nao parou.
+Ate o diagnostico: fusivel FORA, e o modo tracker nao deve ser usado.
+
+=== 2026-12-10 13:17:19 | t18 ler | COM12 = probe 0200000025354E45004F400E47D600212611000097969900
+nota: 2026-12-10: usuario diz que a placa esta EXATAMENTE reta; leitura para recalibrar o zero
+  +0.241 s | angulo = 28,6 | N=1884 ruido  2
+  +0.490 s | angulo = 28,6 | N=1884 ruido  2
+  +0.740 s | Parou de ler.
+  +0.740 s | pronto
+  +0.926 s | > ver
+  +0.926 s | Lendo a cada 250 ms. Enter para parar.
+  +0.987 s | angulo = 28,5 | N=1885 ruido  1
+  +1.236 s | angulo = 28,5 | N=1885 ruido  3
+  +1.483 s | angulo = 28,5 | N=1885 ruido 20
+  +1.730 s | angulo = 28,6 | N=1884 ruido  0
+  +1.979 s | angulo = 28,6 | N=1883 ruido  5
+  +2.228 s | angulo = 28,6 | N=1884 ruido  3
+  +2.475 s | Parou de ler.
+  +2.475 s | pronto
+RESUMO: N antes: 1884 (mediana de 6 leituras, de 1883 a 1885)
+
+--- 2026-12-10: novo zero (pedido do usuario: "a placa esta exatamente reta,
+    recalibre a leitura do potenciometro no codigo") -----------------------
+Leitura: N = 1884 (mediana de 6, de 1883 a 1885).
+Zero anterior (2026-12-09, "horizontal" com +-10 graus): N = 2318.
+Diferenca: -434 contagens = ~29 graus na escala de 270 graus. Isso passa do
+erro de posicionamento que o usuario aceitou (+-10). O potenciometro esta
+preso direto ao eixo da placa: a relacao N x angulo so muda se ele ESCORREGOU
+no eixo (ou se o corpo dele girou), ou se a placa de ontem estava ~29 graus
+fora da horizontal. Ontem o 'gira a 10' bateu com o inclinometro, o que
+favorece o escorregamento; pode ter sido no incidente de 2026-12-09.
+Consequencia: a escala e o sentido conferidos ontem precisam ser conferidos
+de novo depois de o usuario checar a fixacao do potenciometro no eixo.
+Com o firmware gravado (zero 2318), a placa reta le +28,6 graus.
+Codigo: N_HORIZONTAL = 1884. Com a escala de 270 graus: -90 graus (leste) =
+N 3249 e +90 graus (oeste) = N 519 (folga de ~34 graus ate o trilho).
+Build com N_HORIZONTAL = 1884: codigo 0, FLASH 54164 B. zephyr.bin SHA-256
+dc3ec300e4b34bac639fb5462d61e392564e09e996707b6facbc59a246dd097d. NAO gravado (falta o OK).
+
+=== 2026-12-10 13:29:26 | t18 ler | COM12 = probe 0200000025354E45004F400E47D600212611000097969900
+nota: 2026-12-10, depois de gravar (zero 1884 + vigia): placa reta, o angulo deve dar ~0
+  +0.933 s | > ver
+  +0.933 s | Lendo a cada 250 ms. Enter para parar.
+  +0.933 s | angulo = 0,7 | N=1873 ruido  2
+  +1.184 s | angulo = 0,7 | N=1873 ruido  2
+  +1.495 s | angulo = 0,7 | N=1873 ruido  3
+  +1.744 s | angulo = 0,7 | N=1873 ruido  5
+  +1.994 s | angulo = 0,6 | N=1874 ruido  8
+  +2.244 s | angulo = 0,6 | N=1874 ruido  2
+  +2.492 s | Parou de ler.
+  +2.492 s | pronto
+RESUMO: N antes: 1873 (mediana de 6 leituras, de 1873 a 1874)
